@@ -12,8 +12,8 @@ Node 22+, Docker (for local Supabase), and npm. The Supabase CLI is a dev depend
 ```bash
 npm install
 npm run db:start                     # local Supabase in Docker; applies migrations
+cp .env.example .env.local
 npx supabase status -o env           # copy API_URL / ANON_KEY / SERVICE_ROLE_KEY into .env.local
-cp .env.example .env.local           # then fill it in
 npm run dev                          # http://localhost:3000
 ```
 
