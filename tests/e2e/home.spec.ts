@@ -1,20 +1,21 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("home page shows the coming-soon message", async ({ page }) => {
+import { expectNoA11yViolations } from "./support";
+
+test("the root sends signed-out visitors to sign in", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Investor Portal");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Investor Portal - coming soon" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
 });
 
-test("home page has no WCAG 2.2 AA violations", async ({ page }) => {
-  await page.goto("/");
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
+test("sign-in page has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.goto("/login");
+  await expectNoA11yViolations(page);
+});
+
+test("there is no public sign-up", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("link", { name: /sign up|create account|register/i })).toHaveCount(0);
 });
 
 test("PWA manifest is served", async ({ request }) => {
