@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/**
+ * Seeds synthetic users for every role, plus two investing entities, into LOCAL or STAGING.
+ * Never production (CLAUDE.md). Safe to re-run: existing users are reset to a known state.
+ *
+ *   npm run seed:users -- --target local
+ *   npm run seed:users -- --target staging
+ *
+ * Reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (from the environment or
+ * .env.local). For staging it also needs SUPABASE_STAGING_PROJECT_REF, and refuses unless the
+ * URL belongs to that ref and the ref differs from SUPABASE_PRODUCTION_PROJECT_REF.
+ *
+ * Every user gets a fresh random password and a freshly enrolled TOTP factor. Both are written
+ * to .seed-credentials.local.json (gitignored, mode 600) and never printed or committed.
+ * All people and entities are fictional; no SSNs, full EINs or bank numbers.
+ */
+import { randomBytes } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+
+import { createClient } from "@supabase/supabase-js";
+
+import { msUntilNextStep, totp } from "./lib/totp.mjs";
+
+const ORG_ID = "00000000-0000-4000-8000-000000000001";
+const CREDENTIALS_FILE = ".seed-credentials.local.json";
+
+/** key -> user definition. `entity` links investors to an entity key below. */
+const USERS = {
+  admin: { email: "admin@example.com", fullName: "Avery Admin", role: "admin", phone: "+12055550101" },
+  agent: { email: "agent@example.com", fullName: "Jordan Agent", role: "agent", phone: "+12055550102" },
+  crew: { email: "crew@example.com", fullName: "Casey Crew", role: "crew", phone: "+12055550103" },
+  llcOwner: { email: "owner.llc@example.com", fullName: "Morgan Owner", role: "investor", entity: ["llc", "owner"] },
+  llcCoOwner: { email: "coowner.llc@example.com", fullName: "Riley Coowner", role: "investor", entity: ["llc", "co_owner"] },
+  individualOwner: { email: "pat@example.com", fullName: "Pat Example", role: "investor", entity: ["individual", "owner"] },
+  cpaViewer: { email: "cpa@example.com", fullName: "Quinn CPA", role: "investor", entity: ["individual", "viewer"] },
+  deactivated: { email: "former@example.com", fullName: "Drew Former", role: "investor", deactivated: true },
+  // Targets for the Playwright deactivation test, one per browser project.
+  spareMobile: { email: "spare.mobile@example.com", fullName: "Sam Spare Mobile", role: "crew" },
+  spareDesktop: { email: "spare.desktop@example.com", fullName: "Sam Spare Desktop", role: "crew" },
+};
+
+const ENTITIES = {
+  llc: { legal_name: "Magnolia Holdings LLC", type: "llc", state: "AL", ein_last4: "4821" },
+  individual: { legal_name: "Pat Example", type: "individual", state: "MS", ein_last4: null },
+};
+
+const { values } = parseArgs({ options: { target: { type: "string" } } });
+const target = values.target;
+if (target !== "local" && target !== "staging") fail("Pass --target local or --target staging.");
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+if (!url || !serviceKey) fail("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (for example in .env.local).");
+checkTarget(new URL(url));
+
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+if (!anonKey) fail("Set NEXT_PUBLIC_SUPABASE_ANON_KEY (needed to enroll each user's TOTP factor).");
+
+const clientOptions = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };
+const admin = createClient(url, serviceKey, clientOptions);
+
+const existing = await listAllUsers();
+const credentials = {};
+const ids = {};
+
+for (const [key, def] of Object.entries(USERS)) {
+  const password = `Seed-${randomBytes(18).toString("base64url")}9a`;
+  const appMetadata = { org_id: ORG_ID, role: def.role, full_name: def.fullName, ...(def.phone ? { phone: def.phone } : {}) };
+  let user = existing.get(def.email);
+  if (user) {
+    // Reset to a known state: unban, new password, no factors, active profile.
+    must(await admin.auth.admin.updateUserById(user.id, { password, ban_duration: "none", app_metadata: appMetadata }), `reset ${key}`);
+    const { data: factors } = must(await admin.auth.admin.mfa.listFactors({ userId: user.id }), `list factors ${key}`);
+    for (const f of factors.factors) must(await admin.auth.admin.mfa.deleteFactor({ userId: user.id, id: f.id }), `delete factor ${key}`);
+    must(await admin.from("profiles").update({ full_name: def.fullName, phone: def.phone ?? null, role: def.role, deactivated_at: null }).eq("id", user.id), `reset profile ${key}`);
+  } else {
+    const { data } = must(await admin.auth.admin.createUser({ email: def.email, password, email_confirm: true, app_metadata: appMetadata }), `create ${key}`);
+    user = data.user;
+  }
+  ids[key] = user.id;
+  const secret = await enrollTotp(def.email, password);
+  credentials[key] = { email: def.email, password, totpSecret: secret, role: def.role, fullName: def.fullName, userId: user.id };
+}
+
+// Entities and memberships.
+const entityIds = {};
+for (const [key, def] of Object.entries(ENTITIES)) {
+  const { data: found } = must(await admin.from("investing_entities").select("id").eq("org_id", ORG_ID).eq("legal_name", def.legal_name).maybeSingle(), `find ${key}`);
+  if (found) {
+    entityIds[key] = found.id;
+    must(await admin.from("investing_entities").update(def).eq("id", found.id), `update ${key}`);
+  } else {
+    const { data } = must(await admin.from("investing_entities").insert({ ...def, org_id: ORG_ID, created_by: ids.admin }).select("id").single(), `insert ${key}`);
+    entityIds[key] = data.id;
+  }
+}
+for (const [key, def] of Object.entries(USERS)) {
+  if (!def.entity) continue;
+  const [entityKey, role] = def.entity;
+  must(
+    await admin
+      .from("entity_members")
+      .upsert({ org_id: ORG_ID, entity_id: entityIds[entityKey], user_id: ids[key], role, invited_by: ids.admin, accepted_at: new Date().toISOString() }, { onConflict: "entity_id,user_id" }),
+    `membership ${key}`,
+  );
+  credentials[key].entity = ENTITIES[entityKey].legal_name;
+  credentials[key].entityRole = role;
+}
+
+// Deactivate last, after the factor is enrolled, the way an admin would.
+for (const [key, def] of Object.entries(USERS)) {
+  if (!def.deactivated) continue;
+  must(await admin.auth.admin.updateUserById(ids[key], { ban_duration: "876000h" }), `ban ${key}`);
+  must(await admin.from("profiles").update({ deactivated_at: new Date().toISOString() }).eq("id", ids[key]), `deactivate ${key}`);
+  must(await admin.rpc("revoke_user_sessions", { p_user_id: ids[key] }), `revoke ${key}`);
+}
+
+writeFileSync(CREDENTIALS_FILE, JSON.stringify({ target, url, users: credentials }, null, 2) + "\n", { mode: 0o600 });
+console.log(`Seeded ${Object.keys(USERS).length} users and ${Object.keys(ENTITIES).length} entities on ${target}.`);
+console.log(`Passwords and TOTP secrets: ${CREDENTIALS_FILE} (gitignored; do not share).`);
+
+// ---------------------------------------------------------------------------
+
+function checkTarget(parsed) {
+  if (target === "local") {
+    if (!["127.0.0.1", "localhost"].includes(parsed.hostname)) fail(`--target local needs a local URL, got ${parsed.hostname}.`);
+    return;
+  }
+  const staging = process.env.SUPABASE_STAGING_PROJECT_REF?.trim();
+  const production = process.env.SUPABASE_PRODUCTION_PROJECT_REF?.trim();
+  if (!staging || !/^[a-z0-9]{20}$/.test(staging)) fail("Set SUPABASE_STAGING_PROJECT_REF to the staging project ref.");
+  if (production && production === staging) fail("Refusing: the staging ref equals the production ref.");
+  if (parsed.hostname !== `${staging}.supabase.co`) fail(`Refusing: ${parsed.hostname} is not the staging project (${staging}.supabase.co).`);
+  if (production && parsed.hostname.startsWith(`${production}.`)) fail("Refusing: that URL is production.");
+}
+
+async function listAllUsers() {
+  const byEmail = new Map();
+  for (let page = 1; ; page++) {
+    const { data } = must(await admin.auth.admin.listUsers({ page, perPage: 200 }), "list users");
+    for (const u of data.users) if (u.email) byEmail.set(u.email.toLowerCase(), u);
+    if (data.users.length < 200) return byEmail;
+  }
+}
+
+async function enrollTotp(email, password) {
+  const client = createClient(url, anonKey, clientOptions);
+  must(await client.auth.signInWithPassword({ email, password }), `sign in ${email}`);
+  const { data: enrolled } = must(await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Seeded authenticator" }), `enroll ${email}`);
+  const secret = enrolled.totp.secret;
+  let result = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code: totp(secret) });
+  if (result.error) {
+    // The code may have rolled over between generation and verification: try the next one.
+    await new Promise((r) => setTimeout(r, msUntilNextStep() + 250));
+    result = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code: totp(secret) });
+  }
+  must(result, `verify ${email}`);
+  await client.auth.signOut({ scope: "local" });
+  return secret;
+}
+
+function must(result, label) {
+  if (result?.error) fail(`${label}: ${result.error.message}`);
+  return result;
+}
+
+function fail(message) {
+  console.error(`seed-users: ${message}`);
+  process.exit(1);
+}
