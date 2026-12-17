@@ -1,0 +1,3 @@
+-- Local development fixtures only. Runs on `supabase db reset`, never on staging or production.
+-- The single organizations row is created by a migration, not here.
+-- Never put real investor data, SSNs, full EINs, bank/card numbers or ID scans in seed files.
