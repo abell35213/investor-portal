@@ -82,13 +82,9 @@ jobs:
             || (echo "::error::Run 'npm run db:types' and commit the result." && exit 1)
 
   e2e:
-    name: Playwright smoke test
+    name: Playwright (sign-in, two-factor, roles)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      # The smoke test needs no database. These are placeholders, not credentials.
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -96,6 +92,22 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - name: Start local Supabase (Auth, REST, Postgres)
+        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Write .env.local from the local stack
+        # Local demo keys printed by the CLI for this throwaway stack; never real credentials.
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "APP_URL=http://127.0.0.1:3000"
+            echo "EMAIL_TRANSPORT=log"
+            echo "EMAIL_OUTBOX_PATH=.outbox/emails.jsonl"
+          } > .env.local
+      - name: Seed synthetic users with TOTP
+        run: npm run seed:users -- --target local
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Playwright
