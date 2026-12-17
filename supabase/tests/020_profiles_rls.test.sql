@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(37);
 
 -------------------------------------------------------------------------------
 -- Persona setup (same block in every RLS test file; rolled back at the end).
@@ -101,13 +101,36 @@ insert into public.entity_members (org_id, entity_id, user_id, role, invited_by,
 -------------------------------------------------------------------------------
 -- New-user trigger: role comes from app_metadata only
 -------------------------------------------------------------------------------
-select throws_ok(
-  $$ insert into auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data)
-     values ('b0000000-0000-4000-8000-000000000001', 'selfsignup@test.local', 'authenticated', 'authenticated',
-             '{}'::jsonb,
-             '{"org_id":"00000000-0000-4000-8000-000000000001","role":"admin"}'::jsonb) $$,
-  '42501', null,
-  'trigger: a user with role only in user_metadata cannot be created');
+insert into auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data)
+values ('b0000000-0000-4000-8000-000000000001', 'selfsignup@test.local', 'authenticated', 'authenticated',
+        '{"provider":"email"}'::jsonb,
+        '{"org_id":"00000000-0000-4000-8000-000000000001","role":"admin"}'::jsonb);
+select is_empty(
+  $$ select 1 from public.profiles where id = 'b0000000-0000-4000-8000-000000000001' $$,
+  'trigger: a user with role only in user_metadata gets no profile (no access)');
+
+update auth.users set raw_user_meta_data = '{"org_id":"00000000-0000-4000-8000-000000000001","role":"admin","x":1}'::jsonb
+where id = 'b0000000-0000-4000-8000-000000000001';
+select is_empty(
+  $$ select 1 from public.profiles where id = 'b0000000-0000-4000-8000-000000000001' $$,
+  'trigger: editing user_metadata never creates a profile');
+
+-- The way GoTrue's admin createUser works: insert, then set app_metadata.
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"org_id":"00000000-0000-4000-8000-000000000001","role":"crew","full_name":"Late Provisioned"}'::jsonb
+where id = 'b0000000-0000-4000-8000-000000000001';
+select results_eq(
+  $$ select role::text, full_name from public.profiles where id = 'b0000000-0000-4000-8000-000000000001' $$,
+  $$ values ('crew', 'Late Provisioned') $$,
+  'trigger: profile is created when app_metadata first gets org_id and role');
+
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb
+where id = 'b0000000-0000-4000-8000-000000000001';
+select results_eq(
+  $$ select role::text from public.profiles where id = 'b0000000-0000-4000-8000-000000000001' $$,
+  $$ values ('crew') $$,
+  'trigger: later app_metadata changes never change an existing profile');
 
 insert into auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data)
 values ('b0000000-0000-4000-8000-000000000002', 'Mixed@Test.local', 'authenticated', 'authenticated',
