@@ -46,3 +46,7 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# local email outbox (EMAIL_TRANSPORT=log) and seeded test credentials
+/.outbox/
+/.seed-credentials.local.json
