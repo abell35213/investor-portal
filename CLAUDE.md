@@ -55,6 +55,8 @@ older versions (for example `src/proxy.ts` replaces `middleware.ts`); see @AGENT
   - `src/lib/supabase/admin.ts`: service role, bypasses RLS; staff and server jobs only.
 - **Guard**: `npm run check:secrets` (`scripts/check-secrets.mjs`) runs in CI and fails on
   public secrets or misuse of the service-role client.
+- **Secret scan**: the CI `secrets` job runs gitleaks over the full git history. If it flags a
+  real credential, rotate the credential first; removing it from history alone is not enough.
 - **Models**: read model IDs from `CLAUDE_MODEL_SONNET` / `CLAUDE_MODEL_HAIKU`; never hard-code
   them.
 - **Supabase CLI**: link with `npm run db:link:staging` only. It refuses the production ref.
