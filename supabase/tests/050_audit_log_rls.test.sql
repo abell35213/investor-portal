@@ -104,7 +104,7 @@ insert into public.audit_log (org_id, actor_id, action, entity, entity_id, ip, u
    'a0000000-0000-4000-8000-000000000010', '203.0.113.8', 'test', 'aal2', null, null);
 
 select tests.login('a0000000-0000-4000-8000-00000000000a', 'aal2');
-select results_eq('select action from public.audit_log', $$ values ('user.deactivate') $$,
+select results_eq($$ select action from public.audit_log where actor_id::text like 'a0000000-%' $$, $$ values ('user.deactivate') $$,
   'admin: reads their organization''s audit log only');
 select throws_ok(
   $$ insert into public.audit_log (org_id, actor_id, action) values

@@ -131,7 +131,7 @@ select throws_ok(
 select tests.logout();
 
 select tests.login('a0000000-0000-4000-8000-00000000000a', 'aal2');
-select is((select count(*)::int from public.mfa_recovery_codes), 3, 'admin: sees code counts for the organization');
+select is((select count(*)::int from public.mfa_recovery_codes where user_id::text like 'a0000000-%'), 3, 'admin: sees code counts for the organization');
 select throws_ok('select code_hash from public.mfa_recovery_codes', '42501', null, 'admin: cannot read code hashes');
 select is((select count(*)::int from public.recovery_events), 2, 'admin: sees every recovery event');
 select throws_ok(

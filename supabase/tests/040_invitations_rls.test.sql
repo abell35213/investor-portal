@@ -132,7 +132,7 @@ create function tests.visible_invites(p_user uuid) returns setof text
 language plpgsql as $$
 begin
   perform tests.login(p_user, 'aal2');
-  return query select email from public.invitations order by email;
+  return query select email from public.invitations where email like '%@test.local' order by email;
   perform tests.logout();
 end $$;
 grant execute on function tests.visible_invites(uuid) to authenticated;

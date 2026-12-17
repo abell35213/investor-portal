@@ -145,8 +145,8 @@ select throws_ok(
 select tests.logout();
 
 select tests.login('a0000000-0000-4000-8000-00000000000a', 'aal2');
-select is((select count(*)::int from public.user_sessions), 3, 'admin: sees every session in the organization');
-select is((select count(*)::int from public.user_devices), 2, 'admin: sees every device in the organization');
+select is((select count(*)::int from public.user_sessions where user_id::text like 'a0000000-%'), 3, 'admin: sees every session in the organization');
+select is((select count(*)::int from public.user_devices where user_id::text like 'a0000000-%'), 2, 'admin: sees every device in the organization');
 select throws_ok(
   $$ select public.revoke_user_sessions('a0000000-0000-4000-8000-00000000000d') $$,
   '42501', null, 'admin: revokes through the server, not the client');

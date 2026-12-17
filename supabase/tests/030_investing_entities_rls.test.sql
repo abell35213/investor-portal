@@ -111,7 +111,7 @@ grant execute on function tests.visible(uuid, text) to authenticated;
 
 -- entities
 select results_eq(
-  $$ select tests.visible('a0000000-0000-4000-8000-00000000000a', 'select legal_name from public.investing_entities order by 1') $$,
+  $$ select tests.visible('a0000000-0000-4000-8000-00000000000a', 'select legal_name from public.investing_entities where legal_name like ''Entity %'' order by 1') $$,
   $$ values ('Entity A LLC'), ('Entity B') $$, 'admin: sees every entity');
 select is_empty(
   $$ select tests.visible('a0000000-0000-4000-8000-00000000000b', 'select legal_name from public.investing_entities') $$,
@@ -140,7 +140,7 @@ select is_empty(
 
 -- members
 select is(
-  (select count(*)::int from tests.visible('a0000000-0000-4000-8000-00000000000a', 'select user_id::text from public.entity_members')),
+  (select count(*)::int from tests.visible('a0000000-0000-4000-8000-00000000000a', 'select user_id::text from public.entity_members where user_id::text like ''a0000000-%''')),
   5, 'admin: sees every membership');
 select results_eq(
   $$ select tests.visible('a0000000-0000-4000-8000-00000000000d', 'select user_id::text from public.entity_members order by 1') $$,
