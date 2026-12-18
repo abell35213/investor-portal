@@ -43,6 +43,120 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"deal_assignments": {
+                  Row: {
+                    "access_expires_at": string | null,"created_at": string,"created_by": string | null,"deal_id": string,"ended_at": string | null,"ended_reason": string | null,"expiry_follows_renovation": boolean,"id": string,"org_id": string,"profile_id": string,"property_id": string,"role": Database["public"]['Enums']["assignment_role"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_expires_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deal_id": string,"ended_at"?: string | null,"ended_reason"?: string | null,"expiry_follows_renovation"?: boolean,"id"?: string,"org_id": string,"profile_id": string,"property_id": string,"role": Database["public"]['Enums']["assignment_role"]
+                  }
+                  Update: {
+                    "access_expires_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"deal_id"?: string,"ended_at"?: string | null,"ended_reason"?: string | null,"expiry_follows_renovation"?: boolean,"id"?: string,"org_id"?: string,"profile_id"?: string,"property_id"?: string,"role"?: Database["public"]['Enums']["assignment_role"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deal_assignments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_assignments_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "deal_assignments_deal_id_property_id_fkey"
+      columns: ["deal_id","property_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","property_id"]
+    },{
+      foreignKeyName: "deal_assignments_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_assignments_profile_id_org_id_fkey"
+      columns: ["profile_id","org_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"deal_internal": {
+                  Row: {
+                    "acquisition_price_cents": number | null,"created_at": string,"deal_id": string,"margin_cents": number | null,"notes": string | null,"org_id": string,"rehab_actual_cents": number | null,"rehab_budget_cents": number | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acquisition_price_cents"?: number | null,"created_at"?: string,"deal_id": string,"margin_cents"?: number | null,"notes"?: string | null,"org_id": string,"rehab_actual_cents"?: number | null,"rehab_budget_cents"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "acquisition_price_cents"?: number | null,"created_at"?: string,"deal_id"?: string,"margin_cents"?: number | null,"notes"?: string | null,"org_id"?: string,"rehab_actual_cents"?: number | null,"rehab_budget_cents"?: number | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deal_internal_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "deal_internal_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_internal_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"deals": {
+                  Row: {
+                    "closed_on": string | null,"contract_price_cents": number | null,"created_at": string,"created_by": string | null,"entity_id": string,"id": string,"org_id": string,"property_id": string,"reserved_on": string | null,"stage": Database["public"]['Enums']["deal_stage"],"stage_entered_at": string,"target_close_date": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_on"?: string | null,"contract_price_cents"?: number | null,"created_at"?: string,"created_by"?: string | null,"entity_id": string,"id"?: string,"org_id": string,"property_id": string,"reserved_on"?: string | null,"stage"?: Database["public"]['Enums']["deal_stage"],"stage_entered_at"?: string,"target_close_date"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "closed_on"?: string | null,"contract_price_cents"?: number | null,"created_at"?: string,"created_by"?: string | null,"entity_id"?: string,"id"?: string,"org_id"?: string,"property_id"?: string,"reserved_on"?: string | null,"stage"?: Database["public"]['Enums']["deal_stage"],"stage_entered_at"?: string,"target_close_date"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deals_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deals_entity_id_org_id_fkey"
+      columns: ["entity_id","org_id"]
+isOneToOne: false
+      referencedRelation: "investing_entities"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "deals_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deals_property_id_org_id_fkey"
+      columns: ["property_id","org_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"entity_members": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"entity_id": string,"id": string,"invited_by": string | null,"org_id": string,"role": Database["public"]['Enums']["entity_role"],"user_id": string
@@ -171,6 +285,110 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     }
                   ]
+                },"milestone_events": {
+                  Row: {
+                    "actor_id": string | null,"actor_role": Database["public"]['Enums']["org_role"] | null,"deal_id": string,"entered_at": string,"exited_at": string | null,"id": string,"org_id": string,"stage": Database["public"]['Enums']["deal_stage"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"actor_role"?: Database["public"]['Enums']["org_role"] | null,"deal_id": string,"entered_at"?: string,"exited_at"?: string | null,"id"?: string,"org_id": string,"stage": Database["public"]['Enums']["deal_stage"]
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"actor_role"?: Database["public"]['Enums']["org_role"] | null,"deal_id"?: string,"entered_at"?: string,"exited_at"?: string | null,"id"?: string,"org_id"?: string,"stage"?: Database["public"]['Enums']["deal_stage"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "milestone_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "milestone_events_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "milestone_events_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"milestone_template_steps": {
+                  Row: {
+                    "created_at": string,"id": string,"investor_description": string | null,"label": string,"org_id": string,"responsible": Database["public"]['Enums']["milestone_party"],"sort_order": number,"stage": Database["public"]['Enums']["deal_stage"] | null,"template_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"investor_description"?: string | null,"label": string,"org_id": string,"responsible": Database["public"]['Enums']["milestone_party"],"sort_order": number,"stage"?: Database["public"]['Enums']["deal_stage"] | null,"template_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"investor_description"?: string | null,"label"?: string,"org_id"?: string,"responsible"?: Database["public"]['Enums']["milestone_party"],"sort_order"?: number,"stage"?: Database["public"]['Enums']["deal_stage"] | null,"template_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "milestone_template_steps_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "milestone_template_steps_template_id_org_id_fkey"
+      columns: ["template_id","org_id"]
+isOneToOne: false
+      referencedRelation: "milestone_templates"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"milestone_templates": {
+                  Row: {
+                    "created_at": string,"id": string,"is_default": boolean,"name": string,"org_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_default"?: boolean,"name": string,"org_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_default"?: boolean,"name"?: string,"org_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "milestone_templates_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"milestones": {
+                  Row: {
+                    "completed_on": string | null,"created_at": string,"deal_id": string,"due_on": string | null,"id": string,"investor_description": string | null,"label": string,"org_id": string,"responsible": Database["public"]['Enums']["milestone_party"],"sort_order": number,"stage": Database["public"]['Enums']["deal_stage"] | null,"status": Database["public"]['Enums']["milestone_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_on"?: string | null,"created_at"?: string,"deal_id": string,"due_on"?: string | null,"id"?: string,"investor_description"?: string | null,"label": string,"org_id": string,"responsible": Database["public"]['Enums']["milestone_party"],"sort_order": number,"stage"?: Database["public"]['Enums']["deal_stage"] | null,"status"?: Database["public"]['Enums']["milestone_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "completed_on"?: string | null,"created_at"?: string,"deal_id"?: string,"due_on"?: string | null,"id"?: string,"investor_description"?: string | null,"label"?: string,"org_id"?: string,"responsible"?: Database["public"]['Enums']["milestone_party"],"sort_order"?: number,"stage"?: Database["public"]['Enums']["deal_stage"] | null,"status"?: Database["public"]['Enums']["milestone_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "milestones_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "milestones_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"organizations": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"updated_at": string
@@ -199,6 +417,32 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "profiles_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"properties": {
+                  Row: {
+                    "address_line1": string,"address_line2": string | null,"baths": number | null,"beds": number | null,"city": string,"county": string | null,"created_at": string,"created_by": string | null,"id": string,"org_id": string,"postal_code": string,"sqft": number | null,"state": string,"updated_at": string,"year_built": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line1": string,"address_line2"?: string | null,"baths"?: number | null,"beds"?: number | null,"city": string,"county"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id": string,"postal_code": string,"sqft"?: number | null,"state": string,"updated_at"?: string,"year_built"?: number | null
+                  }
+                  Update: {
+                    "address_line1"?: string,"address_line2"?: string | null,"baths"?: number | null,"beds"?: number | null,"city"?: string,"county"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"org_id"?: string,"postal_code"?: string,"sqft"?: number | null,"state"?: string,"updated_at"?: string,"year_built"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "properties_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "properties_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organizations"
@@ -280,15 +524,45 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "crew_properties": {
+                  Row: {
+                    "access_expires_at": string | null,"address_line1": string,"address_line2": string | null,"assignment_id": string,"baths": number | null,"beds": number | null,"city": string,"county": string | null,"deal_id": string,"org_id": string,"postal_code": string,"property_id": string,"sqft": number | null,"state": string,"year_built": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "deal_assignments_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "deal_assignments_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
-            "revoke_user_sessions":
+            "deal_contacts":
+{ Args: { "p_deal_id": string }; Returns: {
+              "email": string,"full_name": string,"phone": string,"role": Database["public"]['Enums']["assignment_role"]
+            }[]
+                           },
+"end_expired_crew_access":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "access_expires_at": string,"assignment_id": string,"deal_id": string,"org_id": string,"profile_id": string
+            }[]
+                           },
+"revoke_user_sessions":
 { Args: { "p_user_id": string }; Returns: number
                            }
           }
           Enums: {
-            "entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","org_role": "admin"|"agent"|"crew"|"investor","recovery_method": "recovery_code"|"admin_phone"
+            "assignment_role": "agent"|"crew","deal_stage": "reserved"|"financing_preapproved"|"under_contract"|"renovation"|"leased"|"appraisal"|"clear_to_close"|"closed"|"managed","entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","milestone_party": "investor"|"agent"|"company"|"crew"|"lender"|"title_company"|"property_manager","milestone_status": "pending"|"current"|"done"|"skipped","org_role": "admin"|"agent"|"crew"|"investor","recovery_method": "recovery_code"|"admin_phone"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -408,7 +682,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"org_role": ["admin", "agent", "crew", "investor"],"recovery_method": ["recovery_code", "admin_phone"]
+            "assignment_role": ["agent", "crew"],"deal_stage": ["reserved", "financing_preapproved", "under_contract", "renovation", "leased", "appraisal", "clear_to_close", "closed", "managed"],"entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"milestone_party": ["investor", "agent", "company", "crew", "lender", "title_company", "property_manager"],"milestone_status": ["pending", "current", "done", "skipped"],"org_role": ["admin", "agent", "crew", "investor"],"recovery_method": ["recovery_code", "admin_phone"]
           }
         }
 } as const
