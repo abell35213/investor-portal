@@ -117,6 +117,22 @@ values ('de000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000
 insert into public.user_sessions (id, org_id, user_id, device_id)
 values ('5e550000-0000-4000-8000-000000000000', '00000000-0000-4000-8000-000000000001',
         'a0000000-0000-4000-8000-00000000000a', 'de000000-0000-4000-8000-00000000000a');
+-- Phase 2: a property and deal (the deal trigger adds its milestones and first stage event;
+-- the migration seeds the default milestone template), internal numbers and assignments.
+insert into public.properties (id, org_id, address_line1, city, state, postal_code, created_by)
+values ('b0000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', '101 Magnolia St', 'Birmingham',
+        'AL', '35203', 'a0000000-0000-4000-8000-00000000000a');
+insert into public.deals (id, org_id, property_id, entity_id, stage, created_by)
+values ('d0000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000a',
+        'e0000000-0000-4000-8000-00000000000a', 'renovation', 'a0000000-0000-4000-8000-00000000000a');
+insert into public.deal_internal (deal_id, org_id, acquisition_price_cents, updated_by)
+values ('d0000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 98765432,
+        'a0000000-0000-4000-8000-00000000000a');
+insert into public.deal_assignments (org_id, deal_id, profile_id, role, access_expires_at, created_by) values
+  ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000b',
+   'agent', null, 'a0000000-0000-4000-8000-00000000000a'),
+  ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000c',
+   'crew', now() + interval '30 days', 'a0000000-0000-4000-8000-00000000000a');
 insert into storage.buckets (id, name, public) values ('aal-test', 'aal-test', false);
 insert into storage.objects (bucket_id, name, owner_id)
 values ('aal-test', 'a0000000-0000-4000-8000-00000000000a/file.pdf', 'a0000000-0000-4000-8000-00000000000a');
