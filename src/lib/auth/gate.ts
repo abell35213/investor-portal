@@ -50,6 +50,18 @@ export const DEAL_ROOM_PREFIX = "/deals";
 export const DISCLOSURES_PATH = "/disclosures";
 /** Document downloads and uploads: investors, agents and admins. Never crew. */
 export const DOCUMENTS_API_PREFIX = "/api/documents";
+/**
+ * Deal financials (Phase 6 routes live here): investors, agents and admins. Never crew. Reserved
+ * now so crew are refused from the first financial route on.
+ */
+export const FINANCIALS_API_PREFIX = "/api/financials";
+/**
+ * Renovation photos: every signed-in role, crew included. RLS on photos and the storage policy
+ * decide per photo (viewers, other entities and expired crew get a 404 from the route).
+ */
+export const PHOTOS_API_PREFIX = "/api/photos";
+/** APIs crew may never call: documents and money. */
+const CREW_FORBIDDEN_API_PREFIXES = [DOCUMENTS_API_PREFIX, FINANCIALS_API_PREFIX];
 const MFA_SETUP = "/mfa/setup";
 const MFA_STEP_UP = ["/mfa/verify", "/mfa/recovery"];
 const SIGN_OUT_PATH = "/logout";
@@ -149,7 +161,7 @@ export function decide(path: string, state: GateState): GateDecision {
 
   if (isChatPath(path) && !state.canChat) return api ? deny(403) : { action: "not_found" };
 
-  if (matches(path, DOCUMENTS_API_PREFIX) && state.role === "crew") return deny(403);
+  if (state.role === "crew" && CREW_FORBIDDEN_API_PREFIXES.some((p) => matches(path, p))) return deny(403);
 
   if (matches(path, DEAL_ROOM_PREFIX)) {
     if (state.role === "crew") return { action: "not_found" };
