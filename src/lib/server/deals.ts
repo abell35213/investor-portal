@@ -29,7 +29,7 @@ export async function listVisibleDeals() {
 }
 export type DealSummary = Awaited<ReturnType<typeof listVisibleDeals>>[number];
 
-const DEAL_ROOM_COLUMNS = `id, stage, stage_entered_at, updated_at, reserved_on, contract_price_cents, target_close_date, closed_on,
+const DEAL_ROOM_COLUMNS = `id, stage, stage_entered_at, updated_at, reserved_on, contract_price_cents, target_close_date, closed_on, terminated_on,
   property:properties!deals_property_id_org_id_fkey(address_line1, address_line2, city, county, state, postal_code, beds, baths, sqft, year_built),
   entity:investing_entities!deals_entity_id_org_id_fkey(id, legal_name),
   milestones!milestones_deal_id_org_id_fkey(id, stage, label, sort_order, status, responsible, investor_description, due_on, completed_on, updated_at),

@@ -24,6 +24,11 @@ export type GateState =
        * 404 status (a notFound() inside a streamed page keeps its 200).
        */
       dealVisible?: boolean;
+      /**
+       * Investors only: true while the current version of any first-login disclosure is not
+       * accepted. Nothing but the disclosure screen loads until it is false.
+       */
+      disclosuresPending?: boolean;
     };
 
 export type GateDecision =
@@ -41,6 +46,10 @@ export const PUBLIC_PATHS = ["/login", "/invite"];
 export const MACHINE_PATHS = ["/api/cron"];
 /** Deal rooms: investors (through their entity), assigned agents and admins. Never crew. */
 export const DEAL_ROOM_PREFIX = "/deals";
+/** First-login disclosures (investors). */
+export const DISCLOSURES_PATH = "/disclosures";
+/** Document downloads and uploads: investors, agents and admins. Never crew. */
+export const DOCUMENTS_API_PREFIX = "/api/documents";
 const MFA_SETUP = "/mfa/setup";
 const MFA_STEP_UP = ["/mfa/verify", "/mfa/recovery"];
 const SIGN_OUT_PATH = "/logout";
@@ -122,6 +131,15 @@ export function decide(path: string, state: GateState): GateDecision {
   if (state.session === "expired") return { action: "sign_out", to: loginRedirect(path, "expired") };
 
   const home = homeFor(state.role);
+
+  // Disclosures come first: an investor who hasn't accepted the current versions reaches
+  // nothing else (pages redirect, APIs refuse).
+  if (state.role === "investor" && state.disclosuresPending) {
+    if (path === DISCLOSURES_PATH) return { action: "next" };
+    return api ? deny(403) : { action: "redirect", to: DISCLOSURES_PATH };
+  }
+  if (path === DISCLOSURES_PATH) return { action: "redirect", to: home };
+
   if (path === "/" || matches(path, "/login") || matches(path, "/mfa")) {
     return { action: "redirect", to: home };
   }
@@ -130,6 +148,8 @@ export function decide(path: string, state: GateState): GateDecision {
   if (area && area.role !== state.role) return api ? deny(403) : { action: "not_found" };
 
   if (isChatPath(path) && !state.canChat) return api ? deny(403) : { action: "not_found" };
+
+  if (matches(path, DOCUMENTS_API_PREFIX) && state.role === "crew") return deny(403);
 
   if (matches(path, DEAL_ROOM_PREFIX)) {
     if (state.role === "crew") return { action: "not_found" };

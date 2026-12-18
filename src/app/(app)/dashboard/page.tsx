@@ -2,14 +2,21 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { DealCard } from "@/components/deals/deal-card";
+import { DocumentList } from "@/components/documents/document-list";
+import { RequestList } from "@/components/documents/request-list";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
 import { ENTITY_ROLE_LABEL, ENTITY_TYPE_LABEL } from "@/lib/auth/roles";
+import { needsUpload } from "@/lib/documents/types";
+import { checklistProgress, onboardingChecklist } from "@/lib/onboarding/checklist";
 import { listVisibleDeals } from "@/lib/server/deals";
+import { listRequestsForEntities } from "@/lib/server/document-requests";
+import { listEntityDocuments } from "@/lib/server/documents";
 import { createClient } from "@/lib/supabase/server";
 
+import { OnboardingChecklist } from "./onboarding-checklist";
 import { RequestMemberForm } from "./request-member-form";
 
 export const metadata: Metadata = { title: "Dashboard · Investor Portal" };
@@ -22,13 +29,17 @@ async function Investments() {
     .from("investing_entities")
     .select("id, legal_name, type, state, ein_last4, entity_members(id, role, user_id, profiles!entity_members_user_id_org_id_fkey(full_name))")
     .order("legal_name");
-  const { data: requests } = await supabase
+  const { data: memberRequests } = await supabase
     .from("invitations")
     .select("id, entity_id, email, entity_role, status")
     .eq("status", "pending_approval");
   // RLS: only deals of the user's own entities come back.
   const deals = await listVisibleDeals();
   const now = new Date();
+  // RLS: requests of the user's entities; documents only when investor-audience, visible and clean.
+  const entityIds = (entities ?? []).map((e) => e.id);
+  const [requests, documents] = await Promise.all([listRequestsForEntities(entityIds), listEntityDocuments(entityIds)]);
+  const itemsNeeded = requests.filter((r) => needsUpload(r.status)).length;
 
   if (!entities?.length) {
     return (
@@ -44,10 +55,24 @@ async function Investments() {
 
   return (
     <div className="flex flex-col gap-10">
+      <p role="status" className="text-sm font-medium">
+        {itemsNeeded === 0 ? "No items needed right now." : `Items needed: ${itemsNeeded}`}
+      </p>
       {entities.map((entity) => {
         const mine = entity.entity_members.find((m) => m.user_id === user.id);
         const isOwner = mine?.role === "owner";
-        const pending = (requests ?? []).filter((r) => r.entity_id === entity.id);
+        const canUpload = mine?.role === "owner" || mine?.role === "co_owner";
+        const pending = (memberRequests ?? []).filter((r) => r.entity_id === entity.id);
+        const entityRequests = requests.filter((r) => r.entity_id === entity.id);
+        const openRequests = entityRequests.filter((r) => needsUpload(r.status) || r.status === "submitted");
+        const entityDocuments = documents.filter((d) => d.entity_id === entity.id && d.deal_id === null);
+        const checklist = onboardingChecklist({
+          twoFactor: true,
+          disclosuresAccepted: true, // the proxy holds investors at /disclosures until they accept
+          entity,
+          requests: entityRequests,
+          documents: documents.filter((d) => d.entity_id === entity.id),
+        });
         const entityDeals = deals.filter((d) => d.entity?.id === entity.id);
         const headingId = `entity-${entity.id}`;
         return (
@@ -62,6 +87,18 @@ async function Investments() {
                 {mine ? ` · You are ${ENTITY_ROLE_LABEL[mine.role].toLowerCase()}` : ""}
               </p>
             </div>
+            <OnboardingChecklist items={checklist} progress={checklistProgress(checklist)} headingId={`${headingId}-checklist`} />
+            <Card aria-labelledby={`${headingId}-items`}>
+              <div className="flex flex-col gap-1">
+                <h3 id={`${headingId}-items`} className="font-semibold">
+                  Items needed
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {canUpload ? "Upload each item here. Never send documents by email." : "Owners and co-owners upload these items; you can follow along."}
+                </p>
+              </div>
+              <RequestList requests={openRequests} canUpload={canUpload} emptyText="Nothing is needed from you right now." now={now} />
+            </Card>
             {entityDeals.length > 0 ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {entityDeals.map((deal) => (
@@ -78,6 +115,16 @@ async function Investments() {
                 </CardDescription>
               </Card>
             )}
+            <Card aria-labelledby={`${headingId}-documents`}>
+              <h3 id={`${headingId}-documents`} className="font-semibold">
+                Entity documents
+              </h3>
+              <DocumentList
+                documents={entityDocuments}
+                audience="investor"
+                emptyText="Your W-9, entity documents and proof of funds appear here once they are uploaded and checked."
+              />
+            </Card>
             <Card>
               <div>
                 <h3 className="mb-2 text-sm font-medium">People with access</h3>

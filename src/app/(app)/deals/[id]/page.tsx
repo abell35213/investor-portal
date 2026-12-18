@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ActivityFeed, ContactCard, Timeline } from "@/components/deals/deal-room-sections";
+import { DealDocuments } from "@/components/documents/deal-documents";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,6 +105,10 @@ async function DealRoomContent({ params }: { params: PageProps<"/deals/[id]">["p
           <ActivityFeed deal={deal} audience={audience} now={now} />
         </div>
       </div>
+
+      <Suspense fallback={<Loading label="Loading documents…" />}>
+        <DealDocuments dealId={deal.id} entityId={deal.entity?.id ?? null} user={user} now={now} />
+      </Suspense>
     </>
   );
 }

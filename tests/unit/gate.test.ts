@@ -146,6 +146,58 @@ describe("scheduled jobs", () => {
   });
 });
 
+describe("first-login disclosures (investors)", () => {
+  const pending = aal2("investor", { disclosuresPending: true });
+
+  it.each(["/dashboard", "/deals/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11", "/account", "/chat", "/"])(
+    "hold an investor at the disclosure screen from %s",
+    (path) => {
+      expect(decide(path, pending)).toEqual({ action: "redirect", to: "/disclosures" });
+    },
+  );
+
+  it("let the disclosure screen and sign-out through", () => {
+    expect(decide("/disclosures", pending)).toEqual({ action: "next" });
+    expect(decide("/logout", pending)).toEqual({ action: "next" });
+  });
+
+  it("refuse APIs, document downloads included, until accepted", () => {
+    expect(decide("/api/documents/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11/download", pending)).toEqual({ action: "deny", status: 403 });
+    expect(decide("/api/chat", { ...pending, canChat: true } as GateState)).toEqual({ action: "deny", status: 403 });
+  });
+
+  it("send everyone else away from the disclosure screen", () => {
+    expect(decide("/disclosures", aal2("investor", { disclosuresPending: false }))).toEqual({ action: "redirect", to: "/dashboard" });
+    expect(decide("/disclosures", aal2("admin"))).toEqual({ action: "redirect", to: "/admin" });
+  });
+
+  it("don't hold staff", () => {
+    expect(decide("/admin", aal2("admin", { disclosuresPending: true }))).toEqual({ action: "next" });
+  });
+
+  it("still sign out an idle investor first", () => {
+    expect(decide("/disclosures", aal2("investor", { disclosuresPending: true, session: "idle" })).action).toBe("sign_out");
+  });
+});
+
+describe("document API", () => {
+  const path = "/api/documents/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11/download";
+
+  it("is closed to crew", () => {
+    expect(decide(path, aal2("crew"))).toEqual({ action: "deny", status: 403 });
+  });
+
+  it("is open to investors, agents and admins (the route and RLS decide per document)", () => {
+    for (const role of ["investor", "agent", "admin"] as const) {
+      expect(decide(path, aal2(role, role === "investor" ? { disclosuresPending: false } : {}))).toEqual({ action: "next" });
+    }
+  });
+
+  it("needs a session", () => {
+    expect(decide(path, anon)).toEqual({ action: "deny", status: 401 });
+  });
+});
+
 describe("safeNextPath", () => {
   it.each([
     ["/admin/users", "/admin/users"],

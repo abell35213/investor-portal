@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { decide, isChatPath, isPublicPath, matches, DEAL_ROOM_PREFIX, type GateDecision, type GateState } from "@/lib/auth/gate";
+import { pendingDisclosures } from "@/lib/disclosures";
 import { ABSOLUTE_LIFETIME_MS, passwordSignInTime, sessionStatus, shouldTouch } from "@/lib/auth/session-policy";
 
 import type { Database } from "./database.types";
@@ -108,7 +109,27 @@ async function aal2State(supabase: Client, userId: string, sessionId: string, pa
     dealVisible = await canSeeDeal(supabase, path);
   }
 
-  return { kind: "aal2", role: profile.role, deactivated: !!profile.deactivated_at, session: status, canChat, dealVisible };
+  let disclosuresPending: boolean | undefined;
+  if (status === "active" && profile.role === "investor") {
+    // RLS: the user's own acknowledgments only.
+    const { data: accepted, error } = await supabase
+      .from("acknowledgments")
+      .select("disclosure_key, version")
+      .eq("user_id", userId)
+      .is("document_id", null);
+    // Fail closed: if the check itself fails, hold the investor at the disclosure screen.
+    disclosuresPending = !!error || pendingDisclosures(accepted ?? []).length > 0;
+  }
+
+  return {
+    kind: "aal2",
+    role: profile.role,
+    deactivated: !!profile.deactivated_at,
+    session: status,
+    canChat,
+    dealVisible,
+    disclosuresPending,
+  };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

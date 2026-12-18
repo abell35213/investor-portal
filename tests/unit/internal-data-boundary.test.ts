@@ -84,6 +84,23 @@ describe("internal deal data stays in admin code", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("the internal documents bucket is named only by the document server module, the download policy and admin code", () => {
+    const allowed = new Set(["src/lib/server/documents.ts", "src/lib/documents/download-policy.ts"]);
+    const offenders = files
+      .filter((f) => /internal-docs/.test(f.source) && !allowed.has(f.file) && !f.file.startsWith(ADMIN_AREA))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("investor pages never ask for internal-audience documents", () => {
+    const investorFiles = files.filter(
+      (f) => f.file.startsWith("src/app/(app)/dashboard/") || f.file.startsWith("src/app/(app)/deals/") || f.file.startsWith("src/app/(onboarding)/"),
+    );
+    expect(investorFiles.length).toBeGreaterThan(0);
+    const offenders = investorFiles.filter((f) => /audience["']?\s*[,:=]\s*["']internal["']|eq\(\s*["']audience["']\s*,\s*["']internal/.test(f.source));
+    expect(offenders.map((f) => f.file)).toEqual([]);
+  });
+
   it("the pattern catches every spelling it is meant to", () => {
     for (const s of ["deal_internal", "deal-internal", "dealInternal", "acquisition_price_cents", "rehabBudget", "rehab_actual", "marginCents"]) {
       expect(INTERNAL.test(s), s).toBe(true);

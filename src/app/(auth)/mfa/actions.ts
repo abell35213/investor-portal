@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { logAudit } from "@/lib/audit";
 import { safeNextPath } from "@/lib/auth/gate";
+import { pendingDisclosuresFor } from "@/lib/server/acknowledgments";
 import { homeFor } from "@/lib/auth/roles";
 import { passwordSignInTime } from "@/lib/auth/session-policy";
 import {
@@ -113,6 +114,9 @@ export async function verifyCode(_prev: FormState, formData: FormData): Promise<
   }
 
   await finishTwoFactor(supabase, profile, false);
+  // Investors with disclosures to accept go there first (the proxy would hold them there anyway;
+  // redirecting here keeps the address bar honest).
+  if (profile.role === "investor" && (await pendingDisclosuresFor(profile.id)).length > 0) redirect("/disclosures");
   redirect(safeNextPath(parsed.data.next) ?? homeFor(profile.role));
 }
 

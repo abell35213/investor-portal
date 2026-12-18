@@ -133,6 +133,21 @@ insert into public.deal_assignments (org_id, deal_id, profile_id, role, access_e
    'agent', null, 'a0000000-0000-4000-8000-00000000000a'),
   ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-00000000000c',
    'crew', now() + interval '30 days', 'a0000000-0000-4000-8000-00000000000a');
+-- Phase 3: a document request, a clean investor document with its scan, and an acknowledgment.
+insert into public.document_requests (id, org_id, entity_id, deal_id, doc_type, requested_by)
+values ('c0000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-00000000000a',
+        'd0000000-0000-4000-8000-00000000000a', 'appraisal', 'a0000000-0000-4000-8000-00000000000a');
+insert into public.documents (id, org_id, entity_id, deal_id, doc_type, audience, source, file_name, mime_type, size_bytes, uploaded_by)
+values ('dc000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-00000000000a',
+        'd0000000-0000-4000-8000-00000000000a', 'appraisal', 'investor', 'admin', 'appraisal.pdf', 'application/pdf', 1000,
+        'a0000000-0000-4000-8000-00000000000a');
+update public.documents set scan_status = 'clean', storage_path = 'x/appraisal.pdf', sha256 = repeat('a', 64),
+                            visible_to_investor = true
+ where id = 'dc000000-0000-4000-8000-00000000000a';
+insert into public.file_scans (org_id, document_id, scanner, result)
+values ('00000000-0000-4000-8000-000000000001', 'dc000000-0000-4000-8000-00000000000a', 'test', 'clean');
+insert into public.acknowledgments (org_id, user_id, disclosure_key, version)
+values ('00000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 'no_advice', 1);
 insert into storage.buckets (id, name, public) values ('aal-test', 'aal-test', false);
 insert into storage.objects (bucket_id, name, owner_id)
 values ('aal-test', 'a0000000-0000-4000-8000-00000000000a/file.pdf', 'a0000000-0000-4000-8000-00000000000a');
