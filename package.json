@@ -47,7 +47,7 @@
     "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "^5.1.2"
   },
   "engines": {
