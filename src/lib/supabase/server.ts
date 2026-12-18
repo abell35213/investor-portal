@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 import type { Database } from "./database.types";
@@ -14,6 +15,9 @@ import { getSupabasePublicEnv } from "./env";
 export async function createClient() {
   const { url, anonKey } = getSupabasePublicEnv();
   const cookieStore = await cookies();
+  // The auth client reads the clock (Date.now) while loading the session. Under Cache
+  // Components that must happen at request time, never in a prerender.
+  await io();
 
   return createServerClient<Database>(url, anonKey, {
     cookies: {

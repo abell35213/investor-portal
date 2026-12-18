@@ -1,13 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { decide, isChatPath, isPublicPath, type GateDecision, type GateState } from "@/lib/auth/gate";
+import { ABSOLUTE_LIFETIME_MS, passwordSignInTime, sessionStatus, shouldTouch } from "@/lib/auth/session-policy";
+
 import type { Database } from "./database.types";
 import { getSupabasePublicEnv } from "./env";
 
 /**
- * Refreshes the user's Supabase session on every matched request and writes
- * the refreshed auth cookies to both the request and the response.
- * Called from src/proxy.ts (Next.js 16 renamed middleware.ts to proxy.ts).
+ * Runs on every matched request (from src/proxy.ts):
+ *  1. refreshes the Supabase session and writes refreshed cookies;
+ *  2. works out where the user is in sign-in (anonymous, password only, two-factor);
+ *  3. enforces the idle / absolute session limits, revocation and deactivation;
+ *  4. redirects or 404s according to src/lib/auth/gate.ts.
+ * The database is the real gate (restrictive aal2 RLS); this keeps the UI honest.
  */
 export async function updateSession(request: NextRequest) {
   const { url, anonKey } = getSupabasePublicEnv();
@@ -21,9 +27,7 @@ export async function updateSession(request: NextRequest) {
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         // Responses that set auth cookies must never be cached by a CDN.
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },
@@ -31,9 +35,105 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Do not put code between createServerClient and getClaims(): getClaims()
-  // validates the JWT and triggers the refresh. Route protection (sign-in and
-  // the aal2 / MFA step-up redirect) will be added here with the auth phase.
-  await supabase.auth.getClaims();
+  // validates the JWT and triggers the refresh.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  const path = request.nextUrl.pathname;
 
-  return response;
+  let state: GateState;
+  if (!claims) {
+    state = { kind: "anonymous" };
+  } else if (claims.aal !== "aal2") {
+    const signedInAt = passwordSignInTime(claims.amr);
+    const expired = !!signedInAt && Date.now() - signedInAt.getTime() >= ABSOLUTE_LIFETIME_MS;
+    let hasFactor = false;
+    if (!isPublicPath(path)) {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      hasFactor = aal?.nextLevel === "aal2";
+    }
+    state = { kind: "aal1", hasFactor, expired };
+  } else {
+    state = await aal2State(supabase, claims.sub, String(claims.session_id), path);
+  }
+
+  return enforce(decide(path, state), request, () => response, supabase);
+}
+
+type Client = ReturnType<typeof createServerClient<Database>>;
+
+async function aal2State(supabase: Client, userId: string, sessionId: string, path: string): Promise<GateState> {
+  // One round trip: the app session row and the user's own profile (RLS: self).
+  const { data: row } = await supabase
+    .from("user_sessions")
+    .select("signed_in_at, last_seen_at, revoked_at, profiles!inner(role, deactivated_at)")
+    .eq("id", sessionId)
+    .maybeSingle();
+
+  if (!row) {
+    // No session row: revoked (row deleted with the Auth session) or never recorded.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role, deactivated_at")
+      .eq("id", userId)
+      .maybeSingle();
+    return {
+      kind: "aal2",
+      role: profile?.role ?? "investor",
+      deactivated: !profile || !!profile.deactivated_at,
+      session: null,
+    };
+  }
+
+  const profile = row.profiles;
+  const status = row.revoked_at
+    ? "revoked"
+    : sessionStatus({ signedInAt: new Date(row.signed_in_at), lastSeenAt: new Date(row.last_seen_at) });
+
+  if (status === "active" && shouldTouch(new Date(row.last_seen_at))) {
+    await supabase.from("user_sessions").update({ last_seen_at: new Date().toISOString() }).eq("id", sessionId);
+  }
+
+  let canChat: boolean | undefined;
+  if (status === "active" && profile.role === "investor" && isChatPath(path)) {
+    const { count } = await supabase
+      .from("entity_members")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .in("role", ["owner", "co_owner"]);
+    canChat = (count ?? 0) > 0;
+  }
+
+  return { kind: "aal2", role: profile.role, deactivated: !!profile.deactivated_at, session: status, canChat };
+}
+
+async function enforce(
+  decision: GateDecision,
+  request: NextRequest,
+  // A getter: signOut() below replaces the response (with cleared cookies) via setAll.
+  current: () => NextResponse,
+  supabase: Client,
+) {
+  const withCookies = (target: NextResponse) => {
+    current().cookies.getAll().forEach((c) => target.cookies.set(c));
+    target.headers.set("Cache-Control", "private, no-store");
+    return target;
+  };
+
+  switch (decision.action) {
+    case "next":
+      return current();
+    case "redirect":
+      return withCookies(NextResponse.redirect(new URL(decision.to, request.url)));
+    case "sign_out":
+      // Local scope: ends this browser's session (and clears its cookies via setAll).
+      await supabase.auth.signOut({ scope: "local" });
+      return withCookies(NextResponse.redirect(new URL(decision.to, request.url)));
+    case "not_found":
+      // Rewrite to a path no route matches, so Next.js renders the 404 page with a 404 status.
+      return withCookies(NextResponse.rewrite(new URL("/_not-found-for-role", request.url)));
+    case "deny":
+      return withCookies(
+        NextResponse.json({ error: decision.status === 401 ? "unauthorized" : "forbidden" }, { status: decision.status }),
+      );
+  }
 }

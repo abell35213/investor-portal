@@ -18,7 +18,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "db:link:staging": "node --env-file-if-exists=.env.local scripts/link-staging.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run check:secrets && npm run test:db"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:secrets && npm run test:db",
+    "seed:users": "node --env-file-if-exists=.env.local scripts/seed-users.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.3",
@@ -31,7 +32,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -1,0 +1,4 @@
+# Reviewed false positives (gitleaks fingerprints). Add an entry only after confirming the value
+# is not a credential; a real leaked credential must be rotated, not ignored.
+# RFC 6238 Appendix B public TOTP test-vector key in an early version of the unit test.
+cf4a1780e00b4c02c71a6dee7e088828c72806bd:tests/unit/totp.test.ts:generic-api-key:6

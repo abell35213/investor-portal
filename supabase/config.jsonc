@@ -192,7 +192,8 @@
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
     "additional_redirect_urls": ["https://127.0.0.1:3000"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
-    "jwt_expiry": 3600,
+    // 15 minutes: a revoked session (sign out all devices, deactivation) stops working quickly.
+    "jwt_expiry": 900,
     // JWT issuer URL. If not set, defaults to auth.external_url.
     // "jwt_issuer": "",
     // Path to JWT signing key. DO NOT commit your signing keys file to git.
@@ -237,7 +238,9 @@
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      "sign_in_sign_ups": 30,
+      // Local only: the Playwright suite signs in many synthetic users from one IP.
+      // Hosted projects keep Supabase's default; app-level rate limits arrive in Phase 8.
+      "sign_in_sign_ups": 300,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
       "token_verifications": 30,
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.
@@ -328,13 +331,15 @@
       }
     },
 
-    // Configure logged in session timeouts.
-    // "sessions": {
-    //   // Force log out after the specified duration.
-    //   "timebox": "24h",
-    //   // Force log out if the user has been inactive longer than the specified duration.
-    //   "inactivity_timeout": "8h"
-    // },
+    // Session limits (docs/SPEC.md: 30-minute idle timeout, 12-hour maximum session).
+    // The app enforces the same limits in src/proxy.ts; these are the Auth-server backstop.
+    // Hosted projects need the Pro plan for this setting: set it on staging in the dashboard too.
+    "sessions": {
+      // Force log out after the specified duration.
+      "timebox": "12h",
+      // Force log out if the user has been inactive longer than the specified duration.
+      "inactivity_timeout": "30m"
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
