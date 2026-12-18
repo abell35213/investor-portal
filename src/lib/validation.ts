@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { ENTITY_ROLES, ENTITY_TYPES, ORG_ROLES } from "@/lib/auth/roles";
+import { dollarsToCents } from "@/lib/deals/money";
+import { DEAL_STAGES, MILESTONE_PARTIES } from "@/lib/deals/stages";
 
 /** Shared form rules. Mirror the database checks so users see errors before the DB does. */
 export const email = z
@@ -52,6 +54,49 @@ export const entityRole = z.enum(ENTITY_ROLES);
 export const requestableEntityRole = z.enum(["co_owner", "viewer"]);
 export const entityType = z.enum(ENTITY_TYPES);
 export const uuid = z.uuid();
+
+export const dealStage = z.enum(DEAL_STAGES);
+export const milestoneParty = z.enum(MILESTONE_PARTIES);
+export const milestoneStatus = z.enum(["pending", "current", "done", "skipped"]);
+
+/** A real calendar date (YYYY-MM-DD, from <input type="date">), or blank -> null. */
+export const optionalDate = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)), {
+    error: "Enter a date.",
+  })
+  .transform((v) => v || null);
+
+export const requiredDate = optionalDate.refine((v) => v !== null, { error: "Enter a date." }).transform((v) => v as string);
+
+/** A dollar amount typed by staff -> whole cents, or blank -> null. */
+export function moneyCents(opts: { allowNegative?: boolean } = {}) {
+  return z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return null;
+      const cents = dollarsToCents(v, opts);
+      if (cents === null) {
+        ctx.addIssue({ code: "custom", message: "Enter a dollar amount, like 165,000." });
+        return z.NEVER;
+      }
+      return cents;
+    });
+}
+
+/** The company operates in Alabama and Mississippi (matches the properties table check). */
+export const propertyState = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .pipe(z.enum(["AL", "MS"], { error: "Properties are in Alabama (AL) or Mississippi (MS)." }));
+
+export const postalCode = z
+  .string()
+  .trim()
+  .regex(/^\d{5}(-\d{4})?$/, { error: "Enter a 5-digit ZIP code." });
 
 /** Field errors as { field: "first message" } for forms. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
