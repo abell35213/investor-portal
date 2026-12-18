@@ -259,3 +259,13 @@ describe("crew app", () => {
     }
   });
 });
+
+describe("crew property pages", () => {
+  const path = "/crew/properties/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11";
+  it("404 once the property is not a live assignment (expired, ended, unknown)", () => {
+    expect(decide(path, aal2("crew", { crewPropertyVisible: false }))).toEqual({ action: "not_found" });
+  });
+  it("open while the assignment is live", () => {
+    expect(decide(path, aal2("crew", { crewPropertyVisible: true }))).toEqual({ action: "next" });
+  });
+});

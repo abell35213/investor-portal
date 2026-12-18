@@ -25,6 +25,11 @@ export type GateState =
        */
       dealVisible?: boolean;
       /**
+       * For /crew/properties/<id>: whether that property is one of this crew member's live
+       * assignments. Checked here for the same reason as dealVisible: a real 404 once access ends.
+       */
+      crewPropertyVisible?: boolean;
+      /**
        * Investors only: true while the current version of any first-login disclosure is not
        * accepted. Nothing but the disclosure screen loads until it is false.
        */
@@ -60,6 +65,8 @@ export const FINANCIALS_API_PREFIX = "/api/financials";
  * decide per photo (viewers, other entities and expired crew get a 404 from the route).
  */
 export const PHOTOS_API_PREFIX = "/api/photos";
+/** The crew capture flow for one property: crew with a live assignment on it only. */
+export const CREW_PROPERTY_PREFIX = "/crew/properties";
 /** APIs crew may never call: documents and money. */
 const CREW_FORBIDDEN_API_PREFIXES = [DOCUMENTS_API_PREFIX, FINANCIALS_API_PREFIX];
 const MFA_SETUP = "/mfa/setup";
@@ -162,6 +169,10 @@ export function decide(path: string, state: GateState): GateDecision {
   if (isChatPath(path) && !state.canChat) return api ? deny(403) : { action: "not_found" };
 
   if (state.role === "crew" && CREW_FORBIDDEN_API_PREFIXES.some((p) => matches(path, p))) return deny(403);
+
+  if (matches(path, CREW_PROPERTY_PREFIX) && state.role === "crew" && state.crewPropertyVisible === false) {
+    return { action: "not_found" };
+  }
 
   if (matches(path, DEAL_ROOM_PREFIX)) {
     if (state.role === "crew") return { action: "not_found" };

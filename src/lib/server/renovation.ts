@@ -1,5 +1,6 @@
 import "server-only";
 
+import { logAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
 
@@ -120,4 +121,30 @@ export async function canSeeRenovation(user: CurrentUser, entityId: string | nul
     .eq("user_id", user.id)
     .maybeSingle();
   return data?.role === "owner" || data?.role === "co_owner";
+}
+
+/**
+ * Crew mark a scope item in progress or done. RLS allows live crew on the deal's property, and
+ * the database guard lets crew change the status and nothing else. Admins may set any status.
+ */
+export async function setScopeStatus(
+  user: CurrentUser,
+  scopeItemId: string,
+  status: "planned" | "in_progress" | "done",
+): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("scope_items").update({ status }).eq("id", scopeItemId).select("id, org_id, deal_id");
+  if (error || !data?.length) {
+    return { ok: false, message: "That item couldn't be updated. Your access to this property may have ended." };
+  }
+  await logAudit({
+    orgId: data[0].org_id,
+    actorId: user.id,
+    action: "scope_item.status",
+    entity: "scope_items",
+    entityId: scopeItemId,
+    aal: user.aal,
+    after: { status, deal_id: data[0].deal_id },
+  });
+  return { ok: true, message: status === "done" ? "Marked done." : "Marked in progress." };
 }

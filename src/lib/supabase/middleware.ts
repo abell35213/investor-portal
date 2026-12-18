@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { decide, isChatPath, isPublicPath, matches, DEAL_ROOM_PREFIX, type GateDecision, type GateState } from "@/lib/auth/gate";
+import { decide, isChatPath, isPublicPath, matches, CREW_PROPERTY_PREFIX, DEAL_ROOM_PREFIX, type GateDecision, type GateState } from "@/lib/auth/gate";
 import { pendingDisclosures } from "@/lib/disclosures";
 import { ABSOLUTE_LIFETIME_MS, passwordSignInTime, sessionStatus, shouldTouch } from "@/lib/auth/session-policy";
 
@@ -109,6 +109,11 @@ async function aal2State(supabase: Client, userId: string, sessionId: string, pa
     dealVisible = await canSeeDeal(supabase, path);
   }
 
+  let crewPropertyVisible: boolean | undefined;
+  if (status === "active" && profile.role === "crew" && matches(path, CREW_PROPERTY_PREFIX)) {
+    crewPropertyVisible = await canSeeCrewProperty(supabase, path);
+  }
+
   let disclosuresPending: boolean | undefined;
   if (status === "active" && profile.role === "investor") {
     // RLS: the user's own acknowledgments only.
@@ -128,6 +133,7 @@ async function aal2State(supabase: Client, userId: string, sessionId: string, pa
     session: status,
     canChat,
     dealVisible,
+    crewPropertyVisible,
     disclosuresPending,
   };
 }
@@ -143,6 +149,18 @@ async function canSeeDeal(supabase: Client, path: string): Promise<boolean> {
   if (!id || !UUID.test(id)) return false;
   const { data } = await supabase.from("deals").select("id").eq("id", id).maybeSingle();
   return !!data;
+}
+
+/**
+ * /crew/properties/<id>/...: asks the database, as the crew member, whether that property is one
+ * of their live assignments (crew_properties holds only unexpired, unended ones). An expired,
+ * unassigned or unknown property returns no row.
+ */
+async function canSeeCrewProperty(supabase: Client, path: string): Promise<boolean> {
+  const id = path.split("/")[3];
+  if (!id || !UUID.test(id)) return false;
+  const { data } = await supabase.from("crew_properties").select("property_id").eq("property_id", id).limit(1);
+  return (data?.length ?? 0) > 0;
 }
 
 async function enforce(
