@@ -75,6 +75,21 @@ const DEALS = {
 };
 
 /**
+ * Renovation scope of the LLC deal (Phase 4). The planned costs are internal (admin only) and,
+ * like INTERNAL below, distinctive enough to search for: Playwright asserts no investor, agent or
+ * crew response contains them (tests/e2e/renovation.spec.ts).
+ */
+const SCOPE = [
+  { room: "Kitchen", category: "Cabinets", description: "Replace cabinets and counters", status: "in_progress", warranty_months: 12, planned_cost_cents: 7771234, sort_order: 1 },
+  { room: "Bathroom", category: "Plumbing", description: "New vanity, toilet and fixtures", status: "planned", warranty_months: 24, planned_cost_cents: 6662345, sort_order: 2 },
+  { room: "Exterior", category: "Roof", description: "Replace roof shingles", status: "done", warranty_months: 120, planned_cost_cents: 5553456, sort_order: 3 },
+];
+const SYSTEMS = [
+  { system: "roof", install_year: 2026, make_model: "GAF Timberline HDZ", warranty_expires_at: "2036-11-30" },
+  { system: "hvac", install_year: 2019, make_model: "Trane XR14", warranty_expires_at: "2025-06-01" },
+];
+
+/**
  * Internal numbers with values distinctive enough to search for. Playwright asserts that
  * no investor, agent or crew response ever contains them (tests/e2e/deals.spec.ts).
  */
@@ -151,6 +166,7 @@ for (const [key, def] of Object.entries(USERS)) {
 
 // Properties, deals, internal numbers and assignments (idempotent: assignments are reset).
 const dealIds = {};
+const propertyIds = {};
 for (const [key, def] of Object.entries(DEALS)) {
   const { data: foundProperty } = must(
     await admin.from("properties").select("id").eq("org_id", ORG_ID).eq("address_line1", def.property.address_line1).maybeSingle(),
@@ -166,6 +182,7 @@ for (const [key, def] of Object.entries(DEALS)) {
     );
     propertyId = data.id;
   }
+  propertyIds[key] = propertyId;
   const dealFields = {
     stage: def.stage,
     reserved_on: def.reserved_on,
@@ -219,6 +236,21 @@ for (const a of assignments) {
   );
 }
 
+// Renovation on the LLC deal: scope (with internal planned costs) and the property's systems.
+// Reset each run; photos come from the crew app (Playwright uploads them).
+must(await admin.from("scope_items").delete().eq("deal_id", dealIds.llc), "reset scope");
+must(
+  await admin.from("scope_items").insert(
+    SCOPE.map((s) => ({ ...s, org_id: ORG_ID, deal_id: dealIds.llc, property_id: propertyIds.llc, created_by: ids.admin })),
+  ),
+  "scope items",
+);
+must(await admin.from("property_systems").delete().eq("property_id", propertyIds.llc), "reset systems");
+must(
+  await admin.from("property_systems").insert(SYSTEMS.map((s) => ({ ...s, org_id: ORG_ID, property_id: propertyIds.llc, updated_by: ids.admin }))),
+  "systems",
+);
+
 // Seeded investors have accepted the current disclosures (except the "fresh" ones), so
 // signing in lands on the dashboard. Recorded the way the server does, with the service role.
 for (const [key, def] of Object.entries(USERS)) {
@@ -260,11 +292,11 @@ for (const [key, def] of Object.entries(USERS)) {
 }
 
 const deals = Object.fromEntries(
-  Object.entries(DEALS).map(([key, def]) => [key, { id: dealIds[key], address: def.property.address_line1 }]),
+  Object.entries(DEALS).map(([key, def]) => [key, { id: dealIds[key], propertyId: propertyIds[key], address: def.property.address_line1 }]),
 );
 writeFileSync(
   CREDENTIALS_FILE,
-  JSON.stringify({ target, url, users: credentials, deals, internal: INTERNAL }, null, 2) + "\n",
+  JSON.stringify({ target, url, users: credentials, deals, internal: INTERNAL, plannedCosts: SCOPE.map((s) => s.planned_cost_cents) }, null, 2) + "\n",
   { mode: 0o600 },
 );
 console.log(`Seeded ${Object.keys(USERS).length} users, ${Object.keys(ENTITIES).length} entities and ${Object.keys(DEALS).length} deals on ${target}.`);

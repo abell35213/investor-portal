@@ -65,7 +65,8 @@ export function lastEmailTo(to: string): { subject: string; text: string } {
 }
 
 type SeedFile = {
-  deals: Record<"llc" | "individual", { id: string; address: string }>;
+  deals: Record<"llc" | "individual", { id: string; propertyId: string; address: string }>;
+  plannedCosts?: number[];
   internal: {
     acquisition_price_cents: number;
     rehab_budget_cents: number;
@@ -109,6 +110,25 @@ export function internalSentinels(): string[] {
     "acquisitionPrice",
     "rehabBudget",
     "rehabActual",
+  ];
+}
+
+/**
+ * Every way a seeded planned renovation cost (admin only, Phase 4) could show up in a response:
+ * raw cents, formatted dollars, form-input dollars, and the column's names.
+ */
+export function plannedCostSentinels(): string[] {
+  const costs = readSeed().plannedCosts;
+  if (!costs?.length) throw new Error("Re-run `npm run seed:users -- --target local`: the seed has no planned costs.");
+  return [
+    ...costs.flatMap((cents) => [
+      String(cents),
+      (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      (cents / 100).toFixed(2),
+    ]),
+    "planned_cost",
+    "plannedCost",
+    "admin_scope_item_costs",
   ];
 }
 
