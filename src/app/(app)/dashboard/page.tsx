@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { DealCard } from "@/components/deals/deal-card";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
 import { ENTITY_ROLE_LABEL, ENTITY_TYPE_LABEL } from "@/lib/auth/roles";
 import { listVisibleDeals } from "@/lib/server/deals";
