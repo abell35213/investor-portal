@@ -65,6 +65,9 @@ async function ManageDeal({ params }: { params: PageProps<"/admin/deals/[id]">["
           <Link href={`/deals/${deal.id}`} className="min-h-6 text-sm underline underline-offset-4">
             Open the investor&apos;s deal room
           </Link>
+          <Link href={`/admin/deals/${deal.id}/renovation`} className="min-h-6 text-sm underline underline-offset-4">
+            Renovation: scope, systems and photos
+          </Link>
         </div>
       </div>
 
