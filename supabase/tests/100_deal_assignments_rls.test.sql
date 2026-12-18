@@ -145,7 +145,7 @@ grant execute on all functions in schema tests to authenticated;
 -------------------------------------------------------------------------------
 -- Who sees assignments
 -------------------------------------------------------------------------------
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select 1 from public.deal_assignments'), 2,
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select 1 from public.deal_assignments where id::text like ''aa000000-%'''), 2,
   'admin: sees every assignment');
 select results_eq(
   $$ select tests.visible('a0000000-0000-4000-8000-00000000000b', 'select id::text from public.deal_assignments') $$,

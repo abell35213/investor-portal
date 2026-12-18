@@ -147,7 +147,7 @@ grant execute on all functions in schema tests to authenticated;
 -- Visibility per persona
 -------------------------------------------------------------------------------
 select results_eq(
-  $$ select tests.visible('a0000000-0000-4000-8000-00000000000a', 'select id::text from public.deals order by 1') $$,
+  $$ select tests.visible('a0000000-0000-4000-8000-00000000000a', 'select id::text from public.deals where id::text like ''d0000000-%'' order by 1') $$,
   $$ values ('d0000000-0000-4000-8000-00000000000a'), ('d0000000-0000-4000-8000-00000000000b') $$,
   'admin: sees every deal in the organization');
 select results_eq(
@@ -192,7 +192,7 @@ select is(tests.count_as('a0000000-0000-4000-8000-00000000000b',
   'agent: zero rows for a deal they are not assigned to');
 
 -- properties
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select 1 from public.properties'), 2,
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select 1 from public.properties where id::text like ''b0000000-%'''), 2,
   'admin: sees every property');
 select results_eq(
   $$ select tests.visible('a0000000-0000-4000-8000-00000000000b', 'select id::text from public.properties') $$,

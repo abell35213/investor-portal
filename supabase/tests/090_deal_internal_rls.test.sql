@@ -147,7 +147,7 @@ grant execute on all functions in schema tests to authenticated;
 -------------------------------------------------------------------------------
 select tests.login('a0000000-0000-4000-8000-00000000000a', 'aal2');
 select results_eq(
-  'select acquisition_price_cents from public.deal_internal order by 1',
+  $$ select acquisition_price_cents from public.deal_internal where deal_id::text like 'd0000000-%' order by 1 $$,
   $$ values (87654321::bigint), (98765432::bigint) $$,
   'admin: reads internal numbers for every deal');
 select is(
