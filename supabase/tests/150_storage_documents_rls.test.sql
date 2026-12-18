@@ -219,7 +219,10 @@ begin
   perform tests.login(p_user, p_aal);
   select coalesce(string_agg(bucket_id || ':' || coalesce(nullif(split_part(name, '/', 3), ''), right(name, 2)), ',' order by bucket_id, name), '')
     into r
-  from storage.objects where bucket_id in ('quarantine', 'investor-docs', 'internal-docs');
+  from storage.objects
+  where bucket_id in ('quarantine', 'investor-docs', 'internal-docs')
+    -- This file's fixtures only, so the test also passes on a seeded database.
+    and (name like 'org/%' or name like '%/dc000000-%');
   perform tests.logout();
   return r;
 end $$;
@@ -296,7 +299,9 @@ begin
   exception when others then null;
   end;
   perform tests.logout();
-  return next is((select count(*)::int from storage.objects where bucket_id in ('investor-docs', 'internal-docs', 'quarantine')),
+  return next is((select count(*)::int from storage.objects
+                   where bucket_id in ('investor-docs', 'internal-docs', 'quarantine')
+                     and (name like 'org/a/dc0%' or name like '%/dc000000-0000-4000-8000-000000000003')),
     6, p_label || ': cannot rename or delete document files');
 end $$;
 grant execute on function tests.cannot_write_objects(uuid, text) to authenticated;

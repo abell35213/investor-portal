@@ -82,7 +82,7 @@ jobs:
             || (echo "::error::Run 'npm run db:types' and commit the result." && exit 1)
 
   e2e:
-    name: Playwright (sign-in, two-factor, roles)
+    name: Playwright (sign-in, two-factor, roles, documents)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -92,8 +92,16 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Start local Supabase (Auth, REST, Postgres)
-        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Start local Supabase (Auth, REST, Storage, Postgres)
+        run: npx supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Start ClamAV and the scan worker
+        # Public images, no build. The token only protects this throwaway worker on localhost.
+        run: |
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "SCANNER_TOKEN=$token" >> "$GITHUB_ENV"
+          SCANNER_TOKEN=$token docker compose -f scan-worker/docker-compose.yml up -d --wait --wait-timeout 300
+          curl -sf http://127.0.0.1:8090/health
       - name: Write .env.local from the local stack
         # Local demo keys printed by the CLI for this throwaway stack; never real credentials.
         run: |
@@ -106,6 +114,8 @@ jobs:
             echo "EMAIL_TRANSPORT=log"
             echo "EMAIL_OUTBOX_PATH=.outbox/emails.jsonl"
             echo "CRON_SECRET=$(openssl rand -hex 32)"
+            echo "SCANNER_URL=http://127.0.0.1:8090"
+            echo "SCANNER_TOKEN=$SCANNER_TOKEN"
           } > .env.local
       - name: Seed synthetic users with TOTP
         run: npm run seed:users -- --target local

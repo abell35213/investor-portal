@@ -213,7 +213,9 @@ insert into public.file_scans (org_id, document_id, scanner, result, signature, 
   ('00000000-0000-4000-8000-000000000001', 'dc000000-0000-4000-8000-000000000001', 'ClamAV 1.4.3', 'clean', null, repeat('b', 64), 1000),
   ('00000000-0000-4000-8000-000000000001', 'dc000000-0000-4000-8000-000000000004', 'ClamAV 1.4.3', 'infected', 'Eicar-Signature', repeat('c', 64), 68);
 
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select 1 from public.file_scans'), 2, 'admin: reads scan results');
+-- Counted on this file's fixtures, so the test also passes on a seeded database.
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a',
+  $$ select 1 from public.file_scans where document_id::text like 'dc000000-%' $$), 2, 'admin: reads scan results');
 
 create function tests.no_scans(p_user uuid, p_label text) returns setof text
 language plpgsql as $$

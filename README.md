@@ -15,8 +15,16 @@ npm run db:start                     # local Supabase in Docker; applies migrati
 cp .env.example .env.local
 npx supabase status -o env           # copy API_URL / ANON_KEY / SERVICE_ROLE_KEY into .env.local
 npm run seed:users -- --target local  # synthetic users for every role, with TOTP enrolled
+# Malware scanning for uploads (ClamAV + scan worker; first start takes about a minute):
+export SCANNER_TOKEN=$(openssl rand -hex 32)   # also put it and SCANNER_URL=http://127.0.0.1:8090 in .env.local
+docker compose -f scan-worker/docker-compose.yml up -d --wait
 npm run dev                          # http://localhost:3000
 ```
+
+Uploads land in a quarantine bucket, are checked by content (PDF, JPEG or PNG, 25 MB), scanned
+by ClamAV, re-encoded if they are images (no EXIF or GPS), then stored in `investor-docs` or
+`internal-docs`. Without the scanner they stay in quarantine until the hourly job can scan them.
+See [scan-worker/README.md](scan-worker/README.md) for hosting the scanner.
 
 There is no public sign-up. The seed writes each user's password and TOTP secret to
 `.seed-credentials.local.json` (gitignored). Add the secret to an authenticator app, or compute a
@@ -25,7 +33,9 @@ With `EMAIL_TRANSPORT=log`, invitation and security emails go to `.outbox/emails
 
 Seeded users: admin, agent, crew; Magnolia Holdings LLC (owner and co-owner); Pat Example,
 individual (owner and a CPA viewer); one deactivated investor; two spare crew users the
-Playwright deactivation test uses.
+Playwright deactivation test uses; and two "fresh" investors who have not accepted the
+first-login disclosures. Acknowledgments can never be deleted, so each seed run creates new
+fresh investors: re-seed before re-running `tests/e2e/disclosures.spec.ts`.
 
 ## Tests
 

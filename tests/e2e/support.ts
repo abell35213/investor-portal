@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import AxeBuilder from "@axe-core/playwright";
+import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
 
 import { totp } from "../../scripts/lib/totp.mjs";
@@ -17,7 +18,9 @@ export type SeedKey =
   | "cpaViewer"
   | "deactivated"
   | "spareMobile"
-  | "spareDesktop";
+  | "spareDesktop"
+  | "freshMobile"
+  | "freshDesktop";
 
 let cache: Record<SeedKey, SeedUser> | undefined;
 export function seedUser(key: SeedKey): SeedUser {
@@ -107,4 +110,17 @@ export function internalSentinels(): string[] {
     "rehabBudget",
     "rehabActual",
   ];
+}
+
+/**
+ * Service-role client for test setup and for reading what the app recorded (audit_log,
+ * acknowledgments). LOCAL stack only: the keys come from .env.local written for CI.
+ */
+export function serviceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key || !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) {
+    throw new Error("serviceClient() runs against the local Supabase stack only.");
+  }
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 }
