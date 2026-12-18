@@ -1,26 +1,43 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { DealCard } from "@/components/deals/deal-card";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
+import { listVisibleDeals } from "@/lib/server/deals";
 
 export const metadata: Metadata = { title: "Agent · Investor Portal" };
 
 async function Content() {
-  const user = await requireRole("agent");
+  await requireRole("agent");
+  // RLS: an agent gets only the deals they are actively assigned to.
+  const deals = await listVisibleDeals();
+  const now = new Date();
+  if (deals.length === 0) {
+    return (
+      <Card>
+        <CardTitle className="text-base">No deals assigned yet</CardTitle>
+        <CardDescription>
+          When an admin assigns you to a deal, it appears here. You can then follow its timeline and move it from stage
+          to stage.
+        </CardDescription>
+      </Card>
+    );
+  }
   return (
-    <Card>
-      <CardTitle>Welcome, {user.fullName}</CardTitle>
-      <CardDescription>Deals assigned to you will appear here once deals are set up.</CardDescription>
-    </Card>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {deals.map((deal) => (
+        <DealCard key={deal.id} deal={deal} href={`/deals/${deal.id}`} audience="staff" now={now} />
+      ))}
+    </div>
   );
 }
 
 export default function AgentPage() {
   return (
     <>
-      <PageHeader title="My deals" />
+      <PageHeader title="My deals" description="Deals you are assigned to." />
       <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>

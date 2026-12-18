@@ -18,6 +18,12 @@ export type GateState =
       session: SessionStatus | "revoked" | null;
       /** Owner or co-owner of at least one entity. Only gathered for chat paths. */
       canChat?: boolean;
+      /**
+       * For /deals/<id>: whether RLS lets this user read that deal. Checked here, before
+       * the response starts streaming, so an unknown or another entity's deal gets a real
+       * 404 status (a notFound() inside a streamed page keeps its 200).
+       */
+      dealVisible?: boolean;
     };
 
 export type GateDecision =
@@ -31,6 +37,10 @@ export type GateDecision =
   | { action: "deny"; status: 401 | 403 };
 
 export const PUBLIC_PATHS = ["/login", "/invite"];
+/** Machine endpoints (Vercel Cron). No session: each route checks its own bearer secret. */
+export const MACHINE_PATHS = ["/api/cron"];
+/** Deal rooms: investors (through their entity), assigned agents and admins. Never crew. */
+export const DEAL_ROOM_PREFIX = "/deals";
 const MFA_SETUP = "/mfa/setup";
 const MFA_STEP_UP = ["/mfa/verify", "/mfa/recovery"];
 const SIGN_OUT_PATH = "/logout";
@@ -85,6 +95,7 @@ export function decide(path: string, state: GateState): GateDecision {
   const deny = (status: 401 | 403): GateDecision => ({ action: "deny", status });
 
   if (path === SIGN_OUT_PATH) return { action: "next" };
+  if (MACHINE_PATHS.some((p) => matches(path, p))) return { action: "next" };
 
   if (state.kind === "anonymous") {
     if (isPublicPath(path)) return { action: "next" };
@@ -119,6 +130,11 @@ export function decide(path: string, state: GateState): GateDecision {
   if (area && area.role !== state.role) return api ? deny(403) : { action: "not_found" };
 
   if (isChatPath(path) && !state.canChat) return api ? deny(403) : { action: "not_found" };
+
+  if (matches(path, DEAL_ROOM_PREFIX)) {
+    if (state.role === "crew") return { action: "not_found" };
+    if (state.dealVisible === false) return { action: "not_found" };
+  }
 
   return { action: "next" };
 }

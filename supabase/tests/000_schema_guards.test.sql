@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(11);
 
 -- 1. RLS is enabled on every public table.
 select is_empty(
@@ -101,6 +101,15 @@ select is_empty(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
   'anon cannot execute any public function');
+
+-- 11. Every public view runs with the caller's rights, so RLS of the underlying tables
+--     applies (a security-definer view would bypass it; Security Advisor flags those).
+select is_empty(
+  $$ select c.relname::text
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('v', 'm')
+       and not coalesce(c.reloptions, '{}') && array['security_invoker=true', 'security_invoker=on', 'security_invoker=1'] $$,
+  'every public view is security_invoker');
 
 select * from finish();
 rollback;

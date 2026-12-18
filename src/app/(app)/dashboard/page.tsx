@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { DealCard } from "@/components/deals/deal-card";
 import { Loading, PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
 import { ENTITY_ROLE_LABEL, ENTITY_TYPE_LABEL } from "@/lib/auth/roles";
+import { listVisibleDeals } from "@/lib/server/deals";
 import { createClient } from "@/lib/supabase/server";
 
 import { RequestMemberForm } from "./request-member-form";
 
 export const metadata: Metadata = { title: "Dashboard · Investor Portal" };
 
-async function Entities() {
+async function Investments() {
   const user = await requireRole("investor");
   const supabase = await createClient();
   // RLS limits every query here to the user's own entities.
@@ -24,6 +26,9 @@ async function Entities() {
     .from("invitations")
     .select("id, entity_id, email, entity_role, status")
     .eq("status", "pending_approval");
+  // RLS: only deals of the user's own entities come back.
+  const deals = await listVisibleDeals();
+  const now = new Date();
 
   if (!entities?.length) {
     return (
@@ -38,51 +43,72 @@ async function Entities() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-10">
       {entities.map((entity) => {
         const mine = entity.entity_members.find((m) => m.user_id === user.id);
         const isOwner = mine?.role === "owner";
         const pending = (requests ?? []).filter((r) => r.entity_id === entity.id);
+        const entityDeals = deals.filter((d) => d.entity?.id === entity.id);
+        const headingId = `entity-${entity.id}`;
         return (
-          <Card key={entity.id}>
-            <CardHeader>
-              <CardTitle>{entity.legal_name}</CardTitle>
-              <CardDescription>
+          <section key={entity.id} aria-labelledby={headingId} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 id={headingId} className="text-xl font-semibold">
+                {entity.legal_name}
+              </h2>
+              <p className="text-sm text-muted-foreground">
                 {ENTITY_TYPE_LABEL[entity.type]} · {entity.state}
                 {entity.ein_last4 ? ` · EIN ending ${entity.ein_last4}` : ""}
                 {mine ? ` · You are ${ENTITY_ROLE_LABEL[mine.role].toLowerCase()}` : ""}
-              </CardDescription>
-            </CardHeader>
-            <div>
-              <h3 className="mb-2 text-sm font-medium">People with access</h3>
-              <ul className="flex flex-col gap-1 text-sm">
-                {entity.entity_members.map((m) => (
-                  <li key={m.id} className="flex items-center gap-2">
-                    <span>{m.profiles?.full_name ?? "Member"}</span>
-                    <Badge>{ENTITY_ROLE_LABEL[m.role]}</Badge>
-                  </li>
-                ))}
-              </ul>
+              </p>
             </div>
-            {isOwner && (
-              <div className="flex flex-col gap-3 border-t pt-4">
-                <h3 className="text-sm font-medium">Add a co-owner or viewer</h3>
-                {pending.length > 0 && (
-                  <ul className="text-sm text-muted-foreground">
-                    {pending.map((r) => (
-                      <li key={r.id}>
-                        {r.email} ({r.entity_role ? ENTITY_ROLE_LABEL[r.entity_role] : ""}): waiting for admin approval
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <RequestMemberForm entityId={entity.id} entityName={entity.legal_name} />
+            {entityDeals.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {entityDeals.map((deal) => (
+                  <DealCard key={deal.id} deal={deal} href={`/deals/${deal.id}`} audience="investor" now={now} />
+                ))}
               </div>
+            ) : (
+              <Card>
+                <CardTitle className="text-base">No properties yet</CardTitle>
+                <CardDescription>
+                  Your first property appears here once your reservation fee and earnest money are received. Your agent
+                  sets it up, and from then on you can follow every step here: contract, renovation, tenant, appraisal
+                  and closing.
+                </CardDescription>
+              </Card>
             )}
-          </Card>
+            <Card>
+              <div>
+                <h3 className="mb-2 text-sm font-medium">People with access</h3>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {entity.entity_members.map((m) => (
+                    <li key={m.id} className="flex items-center gap-2">
+                      <span>{m.profiles?.full_name ?? "Member"}</span>
+                      <Badge>{ENTITY_ROLE_LABEL[m.role]}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {isOwner && (
+                <div className="flex flex-col gap-3 border-t pt-4">
+                  <h3 className="text-sm font-medium">Add a co-owner or viewer</h3>
+                  {pending.length > 0 && (
+                    <ul className="text-sm text-muted-foreground">
+                      {pending.map((r) => (
+                        <li key={r.id}>
+                          {r.email} ({r.entity_role ? ENTITY_ROLE_LABEL[r.entity_role] : ""}): waiting for admin approval
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <RequestMemberForm entityId={entity.id} entityName={entity.legal_name} />
+                </div>
+              )}
+            </Card>
+          </section>
         );
       })}
-      <p className="text-sm text-muted-foreground">Deals, documents and photos for each entity arrive here as they&apos;re added.</p>
     </div>
   );
 }
@@ -90,9 +116,9 @@ async function Entities() {
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Your investments" description="Investing entities you can access." />
+      <PageHeader title="Your investments" description="Your properties and where each purchase stands." />
       <Suspense fallback={<Loading />}>
-        <Entities />
+        <Investments />
       </Suspense>
     </>
   );

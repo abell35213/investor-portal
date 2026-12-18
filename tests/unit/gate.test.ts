@@ -115,9 +115,34 @@ describe("two-factor sessions (aal2)", () => {
     expect(d).toEqual({ action: "sign_out", to: `/login?reason=${reason}&next=%2Fdashboard` });
   });
 
+  it.each(["investor", "agent", "admin"] as const)("%s reaches a deal room they can see", (role) => {
+    expect(decide("/deals/123", aal2(role, { dealVisible: true }))).toEqual({ action: "next" });
+  });
+
+  it.each(["investor", "agent", "admin"] as const)("%s gets a real 404 for a deal they cannot see", (role) => {
+    expect(decide("/deals/123", aal2(role, { dealVisible: false }))).toEqual({ action: "not_found" });
+  });
+
+  it("crew get a 404 on every deal room, visible or not", () => {
+    expect(decide("/deals/123", aal2("crew", { dealVisible: true }))).toEqual({ action: "not_found" });
+    expect(decide("/deals", aal2("crew"))).toEqual({ action: "not_found" });
+  });
+
   it("always lets /logout through", () => {
     expect(decide("/logout", aal2("investor", { deactivated: true }))).toEqual({ action: "next" });
     expect(decide("/logout", anon)).toEqual({ action: "next" });
+  });
+});
+
+describe("scheduled jobs", () => {
+  it("reach /api/cron without a session (the route checks its own secret)", () => {
+    expect(decide("/api/cron/expire-crew-access", anon)).toEqual({ action: "next" });
+    expect(decide("/api/cron/expire-crew-access", aal2("investor"))).toEqual({ action: "next" });
+  });
+
+  it("does not open look-alike paths", () => {
+    expect(decide("/api/cronx", anon)).toEqual({ action: "deny", status: 401 });
+    expect(decide("/api/chat", anon)).toEqual({ action: "deny", status: 401 });
   });
 });
 

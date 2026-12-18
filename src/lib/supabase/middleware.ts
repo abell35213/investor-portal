@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { decide, isChatPath, isPublicPath, type GateDecision, type GateState } from "@/lib/auth/gate";
+import { decide, isChatPath, isPublicPath, matches, DEAL_ROOM_PREFIX, type GateDecision, type GateState } from "@/lib/auth/gate";
 import { ABSOLUTE_LIFETIME_MS, passwordSignInTime, sessionStatus, shouldTouch } from "@/lib/auth/session-policy";
 
 import type { Database } from "./database.types";
@@ -103,7 +103,25 @@ async function aal2State(supabase: Client, userId: string, sessionId: string, pa
     canChat = (count ?? 0) > 0;
   }
 
-  return { kind: "aal2", role: profile.role, deactivated: !!profile.deactivated_at, session: status, canChat };
+  let dealVisible: boolean | undefined;
+  if (status === "active" && profile.role !== "crew" && matches(path, DEAL_ROOM_PREFIX)) {
+    dealVisible = await canSeeDeal(supabase, path);
+  }
+
+  return { kind: "aal2", role: profile.role, deactivated: !!profile.deactivated_at, session: status, canChat, dealVisible };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * /deals/<id>/...: asks the database, as the user, for that one deal id. RLS answers:
+ * a deal of another entity, an unassigned deal or an unknown id all return no row.
+ */
+async function canSeeDeal(supabase: Client, path: string): Promise<boolean> {
+  const id = path.split("/")[2];
+  if (!id || !UUID.test(id)) return false;
+  const { data } = await supabase.from("deals").select("id").eq("id", id).maybeSingle();
+  return !!data;
 }
 
 async function enforce(

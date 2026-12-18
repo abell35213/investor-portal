@@ -6,6 +6,8 @@ import { homeFor, type OrgRole } from "@/lib/auth/roles";
 const LINKS: Record<OrgRole, { href: string; label: string }[]> = {
   admin: [
     { href: "/admin", label: "Overview" },
+    { href: "/admin/deals", label: "Pipeline" },
+    { href: "/admin/properties", label: "Properties" },
     { href: "/admin/users", label: "Users" },
     { href: "/admin/entities", label: "Entities" },
     { href: "/admin/invitations", label: "Invitations" },

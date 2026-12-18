@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { einLast4, email, fieldErrors, newPassword, optionalPhone, totpCode, usState } from "@/lib/validation";
+import {
+  dealStage,
+  einLast4,
+  email,
+  fieldErrors,
+  moneyCents,
+  newPassword,
+  optionalDate,
+  optionalPhone,
+  postalCode,
+  propertyState,
+  totpCode,
+  usState,
+} from "@/lib/validation";
 import { z } from "zod";
 
 describe("form validation", () => {
@@ -39,5 +52,33 @@ describe("form validation", () => {
     const r = z.object({ a: z.string().min(2), b: z.string().min(2) }).safeParse({ a: "", b: "" });
     expect(r.success).toBe(false);
     if (!r.success) expect(Object.keys(fieldErrors(r.error))).toEqual(["a", "b"]);
+  });
+
+  it("accepts calendar dates or blank", () => {
+    expect(optionalDate.parse("2027-02-15")).toBe("2027-02-15");
+    expect(optionalDate.parse("")).toBeNull();
+    expect(optionalDate.safeParse("02/15/2027").success).toBe(false);
+    expect(optionalDate.safeParse("2027-02-30").success).toBe(false);
+  });
+
+  it("turns dollar fields into cents", () => {
+    expect(moneyCents().parse("$165,000")).toBe(16500000);
+    expect(moneyCents().parse("")).toBeNull();
+    expect(moneyCents().safeParse("lots").success).toBe(false);
+    expect(moneyCents().safeParse("-5").success).toBe(false);
+    expect(moneyCents({ allowNegative: true }).parse("-5")).toBe(-500);
+  });
+
+  it("accepts Alabama and Mississippi addresses only", () => {
+    expect(propertyState.parse("ms")).toBe("MS");
+    expect(propertyState.safeParse("TX").success).toBe(false);
+    expect(postalCode.parse("35203")).toBe("35203");
+    expect(postalCode.parse("35203-1234")).toBe("35203-1234");
+    expect(postalCode.safeParse("3520").success).toBe(false);
+  });
+
+  it("knows the deal stages", () => {
+    expect(dealStage.parse("clear_to_close")).toBe("clear_to_close");
+    expect(dealStage.safeParse("sold").success).toBe(false);
   });
 });
