@@ -148,6 +148,16 @@ insert into public.file_scans (org_id, document_id, scanner, result)
 values ('00000000-0000-4000-8000-000000000001', 'dc000000-0000-4000-8000-00000000000a', 'test', 'clean');
 insert into public.acknowledgments (org_id, user_id, disclosure_key, version)
 values ('00000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 'no_advice', 1);
+-- Phase 4: a scope item, a system and a clean photo.
+insert into public.scope_items (org_id, deal_id, room, category, description, planned_cost_cents, created_by)
+values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000a', 'Kitchen', 'Cabinets',
+        'Replace cabinets', 4242424, 'a0000000-0000-4000-8000-00000000000a');
+insert into public.property_systems (org_id, property_id, system, install_year, updated_by)
+values ('00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000a', 'roof', 2026,
+        'a0000000-0000-4000-8000-00000000000a');
+insert into public.photos (org_id, property_id, phase, room, source, scan_status, storage_path, thumb_path, sha256, uploaded_by)
+values ('00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000a', 'before', 'Kitchen', 'crew', 'clean',
+        'x/photo.jpg', 'x/photo-thumb.jpg', repeat('b', 64), 'a0000000-0000-4000-8000-00000000000c');
 insert into storage.buckets (id, name, public) values ('aal-test', 'aal-test', false);
 insert into storage.objects (bucket_id, name, owner_id)
 values ('aal-test', 'a0000000-0000-4000-8000-00000000000a/file.pdf', 'a0000000-0000-4000-8000-00000000000a');
