@@ -14,13 +14,13 @@ export function SystemsTable({ systems, now = new Date() }: { systems: PropertyS
         </CardDescription>
       </CardHeader>
       {systems.length > 0 && (
-        <Table>
+        <Table scrollLabel="Systems and warranties table">
             <TableHeader>
               <TableRow>
-                <TableHead scope="col">System</TableHead>
-                <TableHead scope="col">Installed</TableHead>
-                <TableHead scope="col">Make and model</TableHead>
-                <TableHead scope="col">Warranty</TableHead>
+                <TableHead scope="col" className="whitespace-normal">System</TableHead>
+                <TableHead scope="col" className="whitespace-normal">Installed</TableHead>
+                <TableHead scope="col" className="whitespace-normal">Make and model</TableHead>
+                <TableHead scope="col" className="whitespace-normal">Warranty</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -29,7 +29,7 @@ export function SystemsTable({ systems, now = new Date() }: { systems: PropertyS
                 const label = SYSTEM_LABEL[s.system as PropertySystem];
                 return (
                   <TableRow key={s.id}>
-                    <TableHead scope="row" className="font-medium">
+                    <TableHead scope="row" className="font-medium whitespace-normal">
                       {label}
                     </TableHead>
                     <TableCell>{s.install_year ?? "Not recorded"}</TableCell>

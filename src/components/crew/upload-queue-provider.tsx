@@ -101,12 +101,18 @@ export function UploadQueueProvider({ children }: { children: React.ReactNode })
   );
 }
 
+/** The current time, ticking while active. 0 until mounted: the clock is read only in the browser. */
 function useNow(intervalMs: number, active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
     if (!active) return;
-    const t = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(t);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, intervalMs);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [intervalMs, active]);
   return now;
 }
@@ -124,7 +130,7 @@ function QueueStatus({
   const now = useNow(1000, pending > 0);
   if (!snapshot) return null;
 
-  const retryIn = snapshot.nextAttemptAt && snapshot.uploading === 0 ? Math.max(0, Math.ceil((snapshot.nextAttemptAt - now) / 1000)) : 0;
+  const retryIn = now && snapshot.nextAttemptAt && snapshot.uploading === 0 ? Math.max(0, Math.ceil((snapshot.nextAttemptAt - now) / 1000)) : 0;
   let line: string | null = null;
   if (pending > 0) {
     line = `${pending} photo${pending === 1 ? "" : "s"} waiting to upload`;

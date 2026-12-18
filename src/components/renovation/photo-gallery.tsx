@@ -82,7 +82,7 @@ export function PhotoGallery({ photos }: { photos: GalleryItem[] }) {
       )}
 
       <div className="flex flex-col gap-3">
-        <div role="tablist" aria-label="Renovation stage" className="flex gap-1 border-b">
+        <div role="tablist" aria-label="Photos: before, during or after" className="flex gap-1 border-b">
           {PHOTO_PHASES.map((p) => (
             <button
               key={p}
