@@ -63,3 +63,52 @@ export function mfaResetEmail(input: { to: string; name: string; by: "admin" | "
       SIGNATURE,
   };
 }
+
+/** Document request emails name the item and link to the portal; they never attach files. */
+export function documentRequestEmail(input: {
+  to: string;
+  name: string;
+  item: string;
+  entityName: string;
+  dueOn: string | null;
+  link: string;
+  kind: "new" | "reminder";
+}): EmailMessage {
+  const due = input.dueOn ? ` It's due ${input.dueOn}.` : "";
+  const opening =
+    input.kind === "new"
+      ? `We need one more item for ${input.entityName}: ${input.item}.${due}`
+      : `A reminder: we still need ${input.item} for ${input.entityName}.${due}`;
+  return {
+    to: input.to,
+    tag: input.kind === "new" ? "document_request" : "document_request_reminder",
+    subject: input.kind === "new" ? `Document needed: ${input.item}` : `Reminder: ${input.item} is still needed`,
+    text:
+      `Hi ${input.name},\n\n${opening}\n\n` +
+      `Sign in and upload it under "Items needed":\n${input.link}\n\n` +
+      `Never send documents by email. If the document shows a Social Security, EIN or bank account number, ` +
+      `cover every digit except the last 4 before uploading.` +
+      SIGNATURE,
+  };
+}
+
+export function documentReviewedEmail(input: {
+  to: string;
+  name: string;
+  item: string;
+  entityName: string;
+  approved: boolean;
+  reason: string | null;
+  link: string;
+}): EmailMessage {
+  return {
+    to: input.to,
+    tag: input.approved ? "document_approved" : "document_rejected",
+    subject: input.approved ? `Approved: ${input.item}` : `Please upload ${input.item} again`,
+    text: input.approved
+      ? `Hi ${input.name},\n\nThe ${input.item} for ${input.entityName} has been reviewed and approved. Thank you.\n\n${input.link}` + SIGNATURE
+      : `Hi ${input.name},\n\nThe ${input.item} for ${input.entityName} couldn't be accepted.\n\nReason: ${input.reason ?? "see the portal"}\n\n` +
+        `Please sign in and upload a new copy under "Items needed":\n${input.link}` +
+        SIGNATURE,
+  };
+}

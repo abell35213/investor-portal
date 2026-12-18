@@ -41,7 +41,8 @@ create table public.documents (
   file_name text not null check (char_length(btrim(file_name)) between 1 and 255),
   mime_type text not null check (mime_type in ('application/pdf', 'image/jpeg', 'image/png')),
   size_bytes integer not null check (size_bytes between 1 and 26214400),  -- 25 MB
-  storage_bucket text not null check (storage_bucket in ('investor-docs', 'internal-docs')),
+  -- Set by the insert trigger from the audience; the default only satisfies NOT NULL until then.
+  storage_bucket text not null default 'investor-docs' check (storage_bucket in ('investor-docs', 'internal-docs')),
   storage_path text check (char_length(storage_path) <= 500),
   quarantine_path text check (char_length(quarantine_path) <= 500),
   sha256 text check (sha256 ~ '^[0-9a-f]{64}$'),

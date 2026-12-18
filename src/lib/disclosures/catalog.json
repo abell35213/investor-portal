@@ -1,0 +1,47 @@
+{
+  "_comment": "DRAFT, ATTORNEY REVIEW REQUIRED before launch (docs/SPEC.md, Security and compliance). Raising a version makes every investor accept that disclosure again at their next sign-in. Never edit the text of a version already accepted: add a new version instead.",
+  "disclosures": [
+    {
+      "key": "historical_figures",
+      "version": 1,
+      "title": "Figures are historical, not projections",
+      "body": "Numbers in this portal come from your own transaction documents: contracts, closing statements, appraisals, leases and owner statements. They describe what already happened. They are not projections, forecasts or guarantees of rent, cash flow, value or return."
+    },
+    {
+      "key": "no_advice",
+      "version": 1,
+      "title": "No investment, tax or legal advice",
+      "body": "We do not give investment, tax or legal advice, and nothing in this portal is such advice. Talk to your own financial adviser, CPA or attorney before you make decisions."
+    },
+    {
+      "key": "investment_risk",
+      "version": 1,
+      "title": "Real estate carries risk",
+      "body": "Owning rental property carries risk, including vacancy, missed rent, repairs, rising costs, changes in value and loss of the money you put in."
+    },
+    {
+      "key": "agency_relationship",
+      "version": 1,
+      "title": "Broker relationship and agency disclosure",
+      "body": "Our brokerage and agents work under Alabama and Mississippi real estate law. In Alabama, see the Real Estate Consumer's Agency and Disclosure Act (RECAD) brochure; in Mississippi, the Working With a Real Estate Broker disclosure. Your agent gave you the form that applies to your purchase, and a copy is in your documents."
+    },
+    {
+      "key": "ai_limitations",
+      "version": 1,
+      "title": "AI answers may be incomplete",
+      "body": "The portal's assistant reads only your approved documents and cites them, but it can miss or misread something. Always check the source document before relying on an answer."
+    },
+    {
+      "key": "electronic_records",
+      "version": 1,
+      "title": "Consent to receive records electronically",
+      "body": "You agree to receive disclosures, statements and other records about your purchase electronically through this portal and by email, under the federal ESIGN Act. You can ask for a paper copy at any time, and you can withdraw this consent by contacting your account manager; doing so may end your portal access."
+    },
+    {
+      "key": "privacy_and_terms",
+      "version": 1,
+      "title": "Privacy policy and terms of use",
+      "body": "You agree to the terms of use and acknowledge the privacy policy. Your documents are stored securely and processed by our service providers, including Anthropic, which reads your approved documents to answer your questions and to extract figures for our review. Anthropic does not train its models on this data."
+    }
+  ]
+}

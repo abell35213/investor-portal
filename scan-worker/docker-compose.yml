@@ -1,0 +1,37 @@
+# Local development and CI: ClamAV and the scan worker from public images, no build step.
+#   SCANNER_TOKEN=$(openssl rand -hex 32) docker compose -f scan-worker/docker-compose.yml up -d
+# The worker listens on http://127.0.0.1:8090 (set SCANNER_URL to that).
+# Production uses scan-worker/Dockerfile (both processes in one container).
+services:
+  clamd:
+    image: clamav/clamav:stable
+    environment:
+      CLAMD_CONF_StreamMaxLength: 30M
+      CLAMD_CONF_MaxFileSize: 30M
+      CLAMD_CONF_MaxScanSize: 120M
+      CLAMD_CONF_AlertExceedsMax: "yes"
+      # The bundled signature database is enough for tests; skip the online update.
+      CLAMAV_NO_FRESHCLAMD: "true"
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  scan-worker:
+    image: node:22-alpine
+    working_dir: /opt/scan-worker
+    command: ["node", "server.mjs"]
+    volumes:
+      - ./:/opt/scan-worker:ro
+    environment:
+      SCANNER_TOKEN: ${SCANNER_TOKEN:?set SCANNER_TOKEN}
+      CLAMD_HOST: clamd
+      CLAMD_PORT: "3310"
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      clamd:
+        condition: service_healthy
