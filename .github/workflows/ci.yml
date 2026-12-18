@@ -105,6 +105,7 @@ jobs:
             echo "APP_URL=http://127.0.0.1:3000"
             echo "EMAIL_TRANSPORT=log"
             echo "EMAIL_OUTBOX_PATH=.outbox/emails.jsonl"
+            echo "CRON_SECRET=$(openssl rand -hex 32)"
           } > .env.local
       - name: Seed synthetic users with TOTP
         run: npm run seed:users -- --target local

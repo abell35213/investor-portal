@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Seeds synthetic users for every role, plus two investing entities, into LOCAL or STAGING.
+ * Seeds synthetic users for every role, two investing entities and one deal per entity
+ * (with internal numbers and agent/crew assignments) into LOCAL or STAGING.
  * Never production (CLAUDE.md). Safe to re-run: existing users are reset to a known state.
  *
  *   npm run seed:users -- --target local
@@ -43,6 +44,36 @@ const USERS = {
 const ENTITIES = {
   llc: { legal_name: "Magnolia Holdings LLC", type: "llc", state: "AL", ein_last4: "4821" },
   individual: { legal_name: "Pat Example", type: "individual", state: "MS", ein_last4: null },
+};
+
+/** One deal per entity. Addresses are fictional. */
+const DEALS = {
+  llc: {
+    property: { address_line1: "418 Camellia Dr", city: "Birmingham", county: "Jefferson", state: "AL", postal_code: "35209", beds: 3, baths: 2, sqft: 1480, year_built: 1965 },
+    stage: "renovation",
+    reserved_on: "2026-10-06",
+    contract_price_cents: 18950000,
+    target_close_date: "2027-02-26",
+  },
+  individual: {
+    property: { address_line1: "77 Cypress Ln", city: "Hattiesburg", county: "Forrest", state: "MS", postal_code: "39401", beds: 3, baths: 1.5, sqft: 1220, year_built: 1959 },
+    stage: "under_contract",
+    reserved_on: "2026-11-17",
+    contract_price_cents: 14200000,
+    target_close_date: "2027-04-09",
+  },
+};
+
+/**
+ * Internal numbers with values distinctive enough to search for. Playwright asserts that
+ * no investor, agent or crew response ever contains them (tests/e2e/deals.spec.ts).
+ */
+const INTERNAL = {
+  acquisition_price_cents: 12345678, // $123,456.78
+  rehab_budget_cents: 2345611, // $23,456.11
+  rehab_actual_cents: 2468013, // $24,680.13
+  margin_cents: 3141592, // $31,415.92
+  notes: "INTERNAL-SENTINEL-7f3a",
 };
 
 const { values } = parseArgs({ options: { target: { type: "string" } } });
@@ -108,6 +139,76 @@ for (const [key, def] of Object.entries(USERS)) {
   credentials[key].entityRole = role;
 }
 
+// Properties, deals, internal numbers and assignments (idempotent: assignments are reset).
+const dealIds = {};
+for (const [key, def] of Object.entries(DEALS)) {
+  const { data: foundProperty } = must(
+    await admin.from("properties").select("id").eq("org_id", ORG_ID).eq("address_line1", def.property.address_line1).maybeSingle(),
+    `find property ${key}`,
+  );
+  let propertyId = foundProperty?.id;
+  if (propertyId) {
+    must(await admin.from("properties").update(def.property).eq("id", propertyId), `update property ${key}`);
+  } else {
+    const { data } = must(
+      await admin.from("properties").insert({ ...def.property, org_id: ORG_ID, created_by: ids.admin }).select("id").single(),
+      `insert property ${key}`,
+    );
+    propertyId = data.id;
+  }
+  const dealFields = {
+    stage: def.stage,
+    reserved_on: def.reserved_on,
+    contract_price_cents: def.contract_price_cents,
+    target_close_date: def.target_close_date,
+  };
+  const { data: foundDeal } = must(
+    await admin.from("deals").select("id").eq("property_id", propertyId).eq("entity_id", entityIds[key]).maybeSingle(),
+    `find deal ${key}`,
+  );
+  let dealId = foundDeal?.id;
+  if (dealId) {
+    must(await admin.from("deals").update(dealFields).eq("id", dealId), `update deal ${key}`);
+  } else {
+    const { data } = must(
+      await admin
+        .from("deals")
+        .insert({ ...dealFields, org_id: ORG_ID, property_id: propertyId, entity_id: entityIds[key], created_by: ids.admin })
+        .select("id")
+        .single(),
+      `insert deal ${key}`,
+    );
+    dealId = data.id;
+  }
+  dealIds[key] = dealId;
+  must(
+    await admin.from("deal_internal").upsert({ ...INTERNAL, deal_id: dealId, org_id: ORG_ID, updated_by: ids.admin }, { onConflict: "deal_id" }),
+    `internal numbers ${key}`,
+  );
+  must(await admin.from("deal_assignments").delete().eq("deal_id", dealId), `reset assignments ${key}`);
+}
+const day = 24 * 60 * 60 * 1000;
+const assignments = [
+  // The agent works the LLC deal only, so the individual's deal must 404 for them.
+  { deal: "llc", user: "agent", role: "agent", access_expires_at: null },
+  // Crew: live on the LLC property, already expired on the individual's property.
+  { deal: "llc", user: "crew", role: "crew", access_expires_at: new Date(Date.now() + 30 * day).toISOString() },
+  { deal: "individual", user: "crew", role: "crew", access_expires_at: new Date(Date.now() - day).toISOString() },
+];
+for (const a of assignments) {
+  must(
+    await admin.from("deal_assignments").insert({
+      org_id: ORG_ID,
+      deal_id: dealIds[a.deal],
+      profile_id: ids[a.user],
+      role: a.role,
+      access_expires_at: a.access_expires_at,
+      created_by: ids.admin,
+    }),
+    `assign ${a.user} to ${a.deal}`,
+  );
+}
+
 // Deactivate last, after the factor is enrolled, the way an admin would.
 for (const [key, def] of Object.entries(USERS)) {
   if (!def.deactivated) continue;
@@ -116,8 +217,15 @@ for (const [key, def] of Object.entries(USERS)) {
   must(await admin.rpc("revoke_user_sessions", { p_user_id: ids[key] }), `revoke ${key}`);
 }
 
-writeFileSync(CREDENTIALS_FILE, JSON.stringify({ target, url, users: credentials }, null, 2) + "\n", { mode: 0o600 });
-console.log(`Seeded ${Object.keys(USERS).length} users and ${Object.keys(ENTITIES).length} entities on ${target}.`);
+const deals = Object.fromEntries(
+  Object.entries(DEALS).map(([key, def]) => [key, { id: dealIds[key], address: def.property.address_line1 }]),
+);
+writeFileSync(
+  CREDENTIALS_FILE,
+  JSON.stringify({ target, url, users: credentials, deals, internal: INTERNAL }, null, 2) + "\n",
+  { mode: 0o600 },
+);
+console.log(`Seeded ${Object.keys(USERS).length} users, ${Object.keys(ENTITIES).length} entities and ${Object.keys(DEALS).length} deals on ${target}.`);
 console.log(`Passwords and TOTP secrets: ${CREDENTIALS_FILE} (gitignored; do not share).`);
 
 // ---------------------------------------------------------------------------
