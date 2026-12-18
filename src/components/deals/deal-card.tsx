@@ -2,6 +2,7 @@ import { House } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { photoUrl } from "@/lib/renovation/display";
 import { dayCount, daysInStage, lastActivityAt, nextStep, updatedAgoLabel } from "@/lib/deals/metrics";
 import { PARTY_LABEL, PARTY_LABEL_FOR_INVESTOR, STAGE_LABEL } from "@/lib/deals/stages";
 import type { DealSummary } from "@/lib/server/deals";
@@ -9,18 +10,21 @@ import type { DealSummary } from "@/lib/server/deals";
 /**
  * One deal on the investor dashboard (and the agent's list). The whole card is a link to
  * the deal room; the title link is stretched over the card so there is one tab stop.
- * Cover photos arrive with the photo gallery (Phase 4); until then a placeholder shows.
+ * The cover photo (chosen by an admin) shows when there is one the user may see; otherwise a
+ * placeholder. Its alt text describes the photo, not the link.
  */
 export function DealCard({
   deal,
   href,
   audience,
   now = new Date(),
+  cover = null,
 }: {
   deal: DealSummary;
   href: string;
   audience: "investor" | "staff";
   now?: Date;
+  cover?: { id: string; alt_text: string } | null;
 }) {
   const property = deal.property;
   const step = nextStep(deal.milestones);
@@ -34,9 +38,14 @@ export function DealCard({
 
   return (
     <article className="relative flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm focus-within:ring-[3px] focus-within:ring-ring/50">
-      <div className="flex aspect-[16/7] items-center justify-center bg-muted text-muted-foreground" aria-hidden="true">
-        <House className="size-10" strokeWidth={1.5} />
-      </div>
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- served through a permission-checked redirect
+        <img src={photoUrl(cover.id, "thumb")} alt={cover.alt_text} loading="lazy" className="aspect-[16/7] w-full bg-muted object-cover" />
+      ) : (
+        <div className="flex aspect-[16/7] items-center justify-center bg-muted text-muted-foreground" aria-hidden="true">
+          <House className="size-10" strokeWidth={1.5} />
+        </div>
+      )}
       <div className="flex flex-col gap-3 p-5">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg leading-tight font-semibold">

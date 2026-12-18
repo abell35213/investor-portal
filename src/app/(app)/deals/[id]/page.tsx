@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ActivityFeed, ContactCard, Timeline } from "@/components/deals/deal-room-sections";
 import { DealDocuments } from "@/components/documents/deal-documents";
 import { Loading, PageHeader } from "@/components/page-header";
+import { RenovationSection } from "@/components/renovation/renovation-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/current-user";
@@ -12,6 +13,7 @@ import { dayCount, daysInStage, formatDate } from "@/lib/deals/metrics";
 import { formatCents } from "@/lib/deals/money";
 import { STAGE_LABEL } from "@/lib/deals/stages";
 import { formatAddress, getDealRoom } from "@/lib/server/deals";
+import { canSeeRenovation } from "@/lib/server/renovation";
 
 import { MoveStageForm } from "./move-stage-form";
 
@@ -29,6 +31,7 @@ async function DealRoomContent({ params }: { params: PageProps<"/deals/[id]">["p
   const now = new Date();
   const days = daysInStage(deal.stage_entered_at, now);
   const p = deal.property;
+  const showRenovation = await canSeeRenovation(user, deal.entity?.id ?? null);
 
   return (
     <>
@@ -105,6 +108,12 @@ async function DealRoomContent({ params }: { params: PageProps<"/deals/[id]">["p
           <ActivityFeed deal={deal} audience={audience} now={now} />
         </div>
       </div>
+
+      {showRenovation && (
+        <Suspense fallback={<Loading label="Loading the renovation…" />}>
+          <RenovationSection dealId={deal.id} propertyId={deal.property_id} now={now} />
+        </Suspense>
+      )}
 
       <Suspense fallback={<Loading label="Loading documents…" />}>
         <DealDocuments dealId={deal.id} entityId={deal.entity?.id ?? null} user={user} now={now} />

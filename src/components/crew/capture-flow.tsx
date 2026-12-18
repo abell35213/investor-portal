@@ -181,7 +181,7 @@ function ScopeRow({ item, onPick }: { item: CaptureScopeItem; onPick: () => void
           <p className="font-medium">{item.description}</p>
           <p className="text-sm text-muted-foreground">{item.category}</p>
         </div>
-        <Badge variant={item.status === "done" ? "default" : "secondary"}>
+        <Badge variant={item.status === "done" ? "default" : "secondary"} className="gap-1 [&_svg]:size-3">
           {item.status === "done" && <Check aria-hidden="true" />}
           {SCOPE_STATUS_LABEL[item.status]}
         </Badge>
