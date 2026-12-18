@@ -41,6 +41,7 @@ async function Requests() {
                     {DOCUMENT_TYPE_LABEL[r.doc_type]} · {r.entity?.legal_name}
                   </p>
                   <p className="text-sm text-muted-foreground">Submitted {formatDate(r.submitted_at)}</p>
+                  {r.instructions && <p className="text-sm whitespace-pre-line">{r.instructions}</p>}
                   {isSensitiveDocumentType(r.doc_type) && (
                     <p className="text-sm font-medium">Check that SSN, EIN and account numbers are covered except the last 4. If not, reject it as &ldquo;Shows full numbers&rdquo; and purge the file.</p>
                   )}

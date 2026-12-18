@@ -73,7 +73,9 @@ export async function receiptsForDocuments(documentIds: string[]) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("acknowledgments")
-    .select("document_id, version, signature_name, accepted_at, profiles!acknowledgments_user_id_org_id_fkey(full_name)")
+    .select(
+      "document_id, version, signature_name, accepted_at, profiles!acknowledgments_user_id_org_id_fkey(full_name), document:documents!acknowledgments_document_id_org_id_fkey(file_name)",
+    )
     .eq("disclosure_key", ESTIMATED_CLOSING_RECEIPT_KEY)
     .in("document_id", documentIds)
     .order("accepted_at", { ascending: false });

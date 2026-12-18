@@ -67,7 +67,8 @@ export async function AdminDealDocuments({ dealId, entityId, now }: { dealId: st
               <ul className="flex flex-col gap-1 text-sm">
                 {receipts.map((r) => (
                   <li key={`${r.document_id}-${r.accepted_at}`}>
-                    {r.profiles?.full_name ?? "Investor"} signed &ldquo;{r.signature_name}&rdquo; for version {r.version} on {formatDate(r.accepted_at)}
+                    {r.profiles?.full_name ?? "Investor"} signed &ldquo;{r.signature_name}&rdquo; for version {r.version} of {r.document?.file_name ?? "the statement"} on{" "}
+                    {formatDate(r.accepted_at)}
                   </li>
                 ))}
               </ul>

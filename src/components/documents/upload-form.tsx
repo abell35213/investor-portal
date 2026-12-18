@@ -97,7 +97,7 @@ export function UploadForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" aria-label={label} noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       {!docType && docTypes && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-type`}>Document type</Label>

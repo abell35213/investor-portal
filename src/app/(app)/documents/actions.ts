@@ -53,8 +53,10 @@ export async function finishUploadAction(documentId: string): Promise<UploadOutc
 export async function signReceiptAction(documentId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireRole("investor");
   const name = fullName.safeParse(formData.get("signatureName"));
-  if (!name.success) return { errors: { signatureName: "Type your full name to sign." } };
-  if (formData.get("confirm") !== "on") return { errors: { confirm: "Confirm that you received the statement." } };
+  const errors: Record<string, string> = {};
+  if (formData.get("confirm") !== "on") errors.confirm = "Confirm that you received the statement.";
+  if (!name.success) errors.signatureName = "Type your full name to sign.";
+  if (!name.success || Object.keys(errors).length > 0) return { errors };
   if (!uuid.safeParse(documentId).success) return { message: "That document isn't available." };
   const result = await signEstimatedClosingReceipt(user, documentId, name.data);
   if (result.ok) revalidatePath("/", "layout");

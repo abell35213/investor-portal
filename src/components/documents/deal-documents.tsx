@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { requestDealDocument } from "@/app/(app)/deals/[id]/actions";
+import { Alert } from "@/components/ui/alert";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { DOCUMENT_TYPES, isSensitiveDocumentType, type DocumentType } from "@/lib/documents/types";
@@ -49,6 +50,7 @@ export async function DealDocuments({ dealId, entityId, user, now }: { dealId: s
     if (!seen || seen.version < d.version) latestEstimates.set(d.version_group_id, d);
   }
   const toSign = canSign ? [...latestEstimates.values()].filter((d) => !signed.has(d.id)) : [];
+  const signedByMe = [...latestEstimates.values()].filter((d) => signed.has(d.id));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -66,6 +68,11 @@ export async function DealDocuments({ dealId, entityId, user, now }: { dealId: s
             </a>
             <ReceiptForm documentId={d.id} version={d.version} />
           </Card>
+        ))}
+        {signedByMe.map((d) => (
+          <Alert key={d.id} variant="success">
+            You acknowledged receipt of the estimated closing statement ({d.file_name}, version {d.version}).
+          </Alert>
         ))}
         <Card aria-labelledby="documents-title">
           <CardHeader>
