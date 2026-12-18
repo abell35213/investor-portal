@@ -80,23 +80,10 @@ create trigger photos_set_updated_at
   for each row execute function private.set_updated_at();
 
 -------------------------------------------------------------------------------
--- Alt text from phase and room ("Before: kitchen"), used when none is given.
--------------------------------------------------------------------------------
-create function private.photo_default_alt(p_phase public.photo_phase, p_room text)
-returns text
-language sql
-immutable
-set search_path = ''
-as $$
-  select initcap(p_phase::text) || ' photo: ' || coalesce(nullif(btrim(p_room), ''), 'the property');
-$$;
-revoke all on function private.photo_default_alt(public.photo_phase, text) from public, anon;
--- The insert and update triggers run as the caller, so signed-in users need to execute it.
-grant execute on function private.photo_default_alt(public.photo_phase, text) to authenticated;
-
--------------------------------------------------------------------------------
 -- New rows: pending, in quarantine, not curated. Whatever the client sends.
 -------------------------------------------------------------------------------
+-- Alt text, when none is given, comes from phase and room: "Before photo: Kitchen". Written
+-- inline (not a private helper) so the server's own writes can use it too.
 create function private.photos_prepare_insert()
 returns trigger
 language plpgsql
@@ -104,7 +91,7 @@ set search_path = ''
 as $$
 begin
   if new.alt_text is null or btrim(new.alt_text) = '' then
-    new.alt_text := private.photo_default_alt(new.phase, new.room);
+    new.alt_text := initcap(new.phase::text) || ' photo: ' || coalesce(nullif(btrim(new.room), ''), 'the property');
   end if;
   if current_user in ('postgres', 'service_role', 'supabase_admin') then
     return new; -- the server and seeds may write finished rows
@@ -156,10 +143,14 @@ begin
                                     or new.sha256 is distinct from old.sha256) then
     raise exception 'a clean photo''s files cannot be replaced; upload a new photo' using errcode = '42501';
   end if;
-  if current_user in ('postgres', 'service_role', 'supabase_admin')
-     or private.has_org_role(old.org_id, array['admin']::public.org_role[]) then
+  -- The server (scan pipeline) first: it has no access to the private schema, so the admin check
+  -- below must not run for it (PL/pgSQL does not promise to short-circuit OR).
+  if current_user in ('postgres', 'service_role', 'supabase_admin') then
+    return new;
+  end if;
+  if private.has_org_role(old.org_id, array['admin']::public.org_role[]) then
     if btrim(coalesce(new.alt_text, '')) = '' then
-      new.alt_text := private.photo_default_alt(new.phase, new.room);
+      new.alt_text := initcap(new.phase::text) || ' photo: ' || coalesce(nullif(btrim(new.room), ''), 'the property');
     end if;
     return new;
   end if;
@@ -169,7 +160,7 @@ begin
     raise exception 'crew can change only the room, phase and description of a photo' using errcode = '42501';
   end if;
   if btrim(coalesce(new.alt_text, '')) = '' then
-    new.alt_text := private.photo_default_alt(new.phase, new.room);
+    new.alt_text := initcap(new.phase::text) || ' photo: ' || coalesce(nullif(btrim(new.room), ''), 'the property');
   end if;
   return new;
 end;

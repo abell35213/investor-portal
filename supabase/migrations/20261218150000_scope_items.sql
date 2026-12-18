@@ -143,8 +143,11 @@ begin
      or new.created_at is distinct from old.created_at then
     raise exception 'that scope item column cannot be changed' using errcode = '42501';
   end if;
-  if current_user not in ('postgres', 'service_role', 'supabase_admin')
-     and not private.has_org_role(old.org_id, array['admin']::public.org_role[]) then
+  -- Nested, not AND: the server has no access to the private schema, and PL/pgSQL does not
+  -- promise to skip the admin check when the first test is false.
+  if current_user in ('postgres', 'service_role', 'supabase_admin') then
+    null;
+  elsif not private.has_org_role(old.org_id, array['admin']::public.org_role[]) then
     if new.room is distinct from old.room
        or new.category is distinct from old.category
        or new.description is distinct from old.description

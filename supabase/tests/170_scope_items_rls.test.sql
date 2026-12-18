@@ -204,7 +204,7 @@ grant execute on all functions in schema tests to anon, authenticated, service_r
 -------------------------------------------------------------------------------
 -- Who reads which scope items (through the view, as the app does)
 -------------------------------------------------------------------------------
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.scope_item_checklist'), 3, 'admin: reads every scope item of the organization');
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.scope_item_checklist where deal_id in (''d0000000-0000-4000-8000-00000000000a'', ''d0000000-0000-4000-8000-00000000000b'')'), 3, 'admin: reads every scope item of the organization (this file''s fixtures)');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000b', 'select id from public.scope_item_checklist'), 2, 'agent: reads the scope of the assigned deal only');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000c', 'select id from public.scope_item_checklist'), 2, 'crew: reads the scope of the live property only (the expired one is gone)');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000d', 'select id from public.scope_item_checklist'), 2, 'owner: reads the scope of their entity''s deal');
@@ -293,6 +293,15 @@ select ok((select completed_at is null from public.scope_items where id = '5c000
 select is(tests.rows_as('a0000000-0000-4000-8000-00000000000a', $$ delete from public.scope_items where description = 'Paint all walls' $$), 1, 'admin: deletes a scope item');
 select is(tests.error_as('a0000000-0000-4000-8000-00000000000a', $$ insert into public.scope_items (org_id, deal_id, room, category, description, created_by)
   values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000a', 'Kitchen', 'Paint', 'As someone else', 'a0000000-0000-4000-8000-00000000000b') $$), '42501', 'admin: cannot insert in another person''s name');
+
+-------------------------------------------------------------------------------
+-- Server jobs (service role) may update scope items too; the crew-only limits don't apply to them.
+-------------------------------------------------------------------------------
+select tests.login_service_role();
+select lives_ok($$ update public.scope_items set status = 'done' where id = '5c000000-0000-4000-8000-0000000000b1' $$, 'server: can update a scope item');
+select throws_ok($$ update public.scope_items set deal_id = 'd0000000-0000-4000-8000-00000000000a' where id = '5c000000-0000-4000-8000-0000000000b1' $$,
+  '42501', 'that scope item column cannot be changed', 'server: identity columns still cannot change');
+select tests.logout();
 
 select * from finish();
 rollback;

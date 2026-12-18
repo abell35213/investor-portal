@@ -209,7 +209,7 @@ values ('dc000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000
 -------------------------------------------------------------------------------
 -- Reads
 -------------------------------------------------------------------------------
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.property_systems'), 2, 'admin: reads every system');
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.property_systems where property_id in (''b0000000-0000-4000-8000-00000000000a'', ''b0000000-0000-4000-8000-00000000000b'')'), 2, 'admin: reads every system (this file''s fixtures)');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000b', 'select id from public.property_systems'), 1, 'agent: reads the systems of the assigned deal''s property');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000c', 'select id from public.property_systems'), 0, 'crew: read no systems');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000d', 'select id from public.property_systems'), 1, 'owner: reads their property''s systems');

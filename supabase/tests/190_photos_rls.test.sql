@@ -206,7 +206,7 @@ set constraints all immediate;
 -------------------------------------------------------------------------------
 -- Reads: clean photos only (admins also see pending ones)
 -------------------------------------------------------------------------------
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.photos'), 4, 'admin: reads every photo, pending included');
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select id from public.photos where property_id in (''b0000000-0000-4000-8000-00000000000a'', ''b0000000-0000-4000-8000-00000000000b'')'), 4, 'admin: reads every photo, pending included (this file''s fixtures)');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000b', 'select id from public.photos'), 2, 'agent: reads the clean photos of the assigned deal''s property');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000c', 'select id from public.photos'), 2, 'crew: read the clean photos of the live property only');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000d', 'select id from public.photos'), 2, 'owner: reads the clean photos of their property');
@@ -316,10 +316,20 @@ select is(tests.error_as('a0000000-0000-4000-8000-00000000000a', $$ update publi
 select is(tests.error_as('a0000000-0000-4000-8000-00000000000a', $$ update public.photos set property_id = 'b0000000-0000-4000-8000-00000000000b' where id = 'f0000000-0000-4000-8000-0000000000a4' $$), '42501', 'admin: cannot move a photo to another property');
 
 select tests.login_service_role();
-select throws_ok($$ update public.photos set storage_path = 'other.jpg' where id = 'f0000000-0000-4000-8000-0000000000a4' $$, '42501', null, 'server: a clean photo''s file cannot be replaced');
+-- The scan pipeline's own writes (it runs as the service role, without the private schema).
+select lives_ok($$ update public.photos set scan_status = 'clean', scanned_at = now(), storage_path = 'org1/pa/c1.jpg', thumb_path = 'org1/pa/c1-thumb.jpg',
+                     sha256 = repeat('f', 64), width = 2000, height = 1500, size_bytes = 400000, quarantine_path = null
+                   where id = 'f0000000-0000-4000-8000-0000000000c1' and scan_status = 'pending' $$, 'server: marks a scanned photo clean and stored');
+select is((select scan_status::text from public.photos where id = 'f0000000-0000-4000-8000-0000000000c1'), 'clean', 'server: the photo is clean now');
+select lives_ok($$ insert into public.photos (org_id, property_id, phase, room, source, uploaded_by)
+                   values ('00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000a', 'after', null, 'admin', 'a0000000-0000-4000-8000-00000000000a') $$,
+  'server: can insert a photo row, with default alt text');
+select throws_ok($$ update public.photos set storage_path = 'other.jpg' where id = 'f0000000-0000-4000-8000-0000000000a4' $$,
+  '42501', 'a clean photo''s files cannot be replaced; upload a new photo', 'server: a clean photo''s file cannot be replaced');
 select lives_ok($$ insert into public.file_scans (org_id, photo_id, scanner, result, sha256, size_bytes)
   values ('00000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-0000000000a4', 'clamav', 'clean', repeat('d', 64), 1000) $$, 'server: records a photo scan');
 select tests.logout();
+select is((select alt_text from public.photos where source = 'admin' and property_id = 'b0000000-0000-4000-8000-00000000000a' and room is null), 'After photo: the property', 'server: default alt text without a room');
 select throws_ok($$ insert into public.file_scans (org_id, photo_id, document_id, scanner, result)
   values ('00000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-0000000000a4', gen_random_uuid(), 'clamav', 'clean') $$, '23514', null, 'a scan names a document or a photo, not both');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000c', 'select id from public.file_scans'), 0, 'crew: read no scan results');
