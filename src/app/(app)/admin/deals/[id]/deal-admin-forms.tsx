@@ -31,7 +31,7 @@ export function DealDetailsForm({
   values,
 }: {
   dealId: string;
-  values: { stage: DealStage; reservedOn: string; contractPrice: string; targetCloseDate: string; closedOn: string };
+  values: { stage: DealStage; reservedOn: string; contractPrice: string; targetCloseDate: string; closedOn: string; terminatedOn: string };
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateDeal.bind(null, dealId), {});
   const e = state.errors ?? {};
@@ -61,6 +61,14 @@ export function DealDetailsForm({
         </Field>
         <Field id="closedOn" label="Closed on" hint="Filled in when the deal reaches Closed." error={e.closedOn}>
           {(aria) => <Input {...aria} name="closedOn" type="date" defaultValue={values.closedOn} />}
+        </Field>
+        <Field
+          id="terminatedOn"
+          label="Terminated on"
+          hint="Only if the deal fell through. Its records are kept for the retention period from this date."
+          error={e.terminatedOn}
+        >
+          {(aria) => <Input {...aria} name="terminatedOn" type="date" defaultValue={values.terminatedOn} />}
         </Field>
       </div>
       <SubmitButton className="sm:self-start" pendingLabel="Saving…">

@@ -16,7 +16,7 @@
  * All people and entities are fictional; no SSNs, full EINs or bank numbers.
  */
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { createClient } from "@supabase/supabase-js";
@@ -24,6 +24,13 @@ import { createClient } from "@supabase/supabase-js";
 import { msUntilNextStep, totp } from "./lib/totp.mjs";
 
 const ORG_ID = "00000000-0000-4000-8000-000000000001";
+/** Current first-login disclosures (src/lib/disclosures/catalog.json). */
+const DISCLOSURES = JSON.parse(readFileSync(new URL("../src/lib/disclosures/catalog.json", import.meta.url), "utf8")).disclosures;
+/**
+ * Acknowledgments are append-only, so an investor who accepted once never sees the screen
+ * again. The "fresh" users get a new address on every run to keep the Playwright test real.
+ */
+const RUN = randomBytes(3).toString("hex");
 const CREDENTIALS_FILE = ".seed-credentials.local.json";
 
 /** key -> user definition. `entity` links investors to an entity key below. */
@@ -39,6 +46,9 @@ const USERS = {
   // Targets for the Playwright deactivation test, one per browser project.
   spareMobile: { email: "spare.mobile@example.com", fullName: "Sam Spare Mobile", role: "crew" },
   spareDesktop: { email: "spare.desktop@example.com", fullName: "Sam Spare Desktop", role: "crew" },
+  // First-login disclosure test, one per browser project; never accept anything in the seed.
+  freshMobile: { email: `fresh.mobile.${RUN}@example.com`, fullName: "Frankie Fresh Mobile", role: "investor", fresh: true },
+  freshDesktop: { email: `fresh.desktop.${RUN}@example.com`, fullName: "Frankie Fresh Desktop", role: "investor", fresh: true },
 };
 
 const ENTITIES = {
@@ -206,6 +216,38 @@ for (const a of assignments) {
       created_by: ids.admin,
     }),
     `assign ${a.user} to ${a.deal}`,
+  );
+}
+
+// Seeded investors have accepted the current disclosures (except the "fresh" ones), so
+// signing in lands on the dashboard. Recorded the way the server does, with the service role.
+for (const [key, def] of Object.entries(USERS)) {
+  if (def.role !== "investor" || def.fresh) continue;
+  must(
+    await admin.from("acknowledgments").upsert(
+      DISCLOSURES.map((d) => ({ org_id: ORG_ID, user_id: ids[key], disclosure_key: d.key, version: d.version, user_agent: "seed-users" })),
+      { onConflict: "user_id,disclosure_key,version,document_id", ignoreDuplicates: true },
+    ),
+    `acknowledgments ${key}`,
+  );
+}
+
+// One open onboarding request, so the dashboard shows "Items needed".
+const { data: openW9 } = must(
+  await admin.from("document_requests").select("id").eq("entity_id", entityIds.llc).eq("doc_type", "w9").in("status", ["open", "rejected"]).limit(1),
+  "find W-9 request",
+);
+if (!openW9?.length) {
+  must(
+    await admin.from("document_requests").insert({
+      org_id: ORG_ID,
+      entity_id: entityIds.llc,
+      doc_type: "w9",
+      instructions: "Please upload a signed W-9 for the LLC.",
+      due_at: new Date(Date.now() + 7 * day).toISOString(),
+      requested_by: ids.admin,
+    }),
+    "W-9 request",
   );
 }
 

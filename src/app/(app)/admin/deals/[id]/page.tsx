@@ -15,6 +15,7 @@ import { formatAddress, getDealRoom } from "@/lib/server/deals";
 import { createClient } from "@/lib/supabase/server";
 
 import { endAssignment, moveMilestone, removeMilestone } from "../actions";
+import { AdminDealDocuments } from "./documents-section";
 import {
   AddMilestoneForm,
   AssignAgentForm,
@@ -81,6 +82,7 @@ async function ManageDeal({ params }: { params: PageProps<"/admin/deals/[id]">["
               contractPrice: centsToDollarInput(deal.contract_price_cents),
               targetCloseDate: deal.target_close_date ?? "",
               closedOn: deal.closed_on ?? "",
+              terminatedOn: deal.terminated_on ?? "",
             }}
           />
         </Card>
@@ -103,6 +105,12 @@ async function ManageDeal({ params }: { params: PageProps<"/admin/deals/[id]">["
           />
         </Card>
       </div>
+
+      {deal.entity && (
+        <Suspense fallback={<Loading label="Loading documents…" />}>
+          <AdminDealDocuments dealId={deal.id} entityId={deal.entity.id} now={now} />
+        </Suspense>
+      )}
 
       <Card aria-labelledby="team">
         <CardHeader>

@@ -146,14 +146,15 @@ export async function updateDeal(dealId: string, _prev: FormState, formData: For
       contractPrice: moneyCents(),
       targetCloseDate: optionalDate,
       closedOn: optionalDate,
+      terminatedOn: optionalDate,
     })
-    .safeParse({ ...Object.fromEntries(formData), dealId });
+    .safeParse({ terminatedOn: "", ...Object.fromEntries(formData), dealId });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await createClient();
   const { data: before } = await supabase
     .from("deals")
-    .select("stage, reserved_on, contract_price_cents, target_close_date, closed_on")
+    .select("stage, reserved_on, contract_price_cents, target_close_date, closed_on, terminated_on")
     .eq("id", v.dealId)
     .maybeSingle();
   if (!before) return fail("That deal no longer exists.");
@@ -163,6 +164,8 @@ export async function updateDeal(dealId: string, _prev: FormState, formData: For
     contract_price_cents: v.contractPrice,
     target_close_date: v.targetCloseDate,
     closed_on: v.closedOn,
+    // Starts the retention clock for a deal that fell through (closing date + N years otherwise).
+    terminated_on: v.terminatedOn,
   };
   const { error } = await supabase.from("deals").update(after).eq("id", v.dealId);
   if (error) return fail("The deal couldn't be saved.");
