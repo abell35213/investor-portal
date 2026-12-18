@@ -8,7 +8,8 @@ small container does: clamd plus a dependency-free HTTP front (`server.mjs`).
 - `GET /health`: `200` when clamd answers.
 
 The app treats anything but a well-formed answer as "unavailable" and keeps the file in
-quarantine; the hourly `/api/cron/rescan-documents` job tries again (fail closed).
+quarantine; the daily `/api/cron/rescan-documents` job tries again (fail closed). On Vercel Pro,
+change its schedule in `vercel.json` to hourly (`0 * * * *`); the Hobby plan allows only daily jobs.
 
 ## Local and CI
 

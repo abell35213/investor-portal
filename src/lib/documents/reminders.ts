@@ -3,7 +3,7 @@
  * investor uploads (docs/SPEC.md, Phase 3). Days are counted in America/Chicago, where the
  * company works; the daily job may run at any hour and sends at most one reminder a day.
  */
-import { centralDate } from "@/lib/deals/metrics";
+import { centralDate, endOfDayCentral } from "@/lib/deals/metrics";
 
 export const REMINDER_INTERVAL_DAYS = 3;
 
@@ -22,4 +22,13 @@ export function reminderDue(dueAt: Date | string | null, now: Date, lastReminded
   if (lastRemindedOn === today) return false;
   const daysPastDue = dayNumber(today) - dayNumber(centralDate(dueAt));
   return daysPastDue >= 0 && daysPastDue % REMINDER_INTERVAL_DAYS === 0;
+}
+
+/**
+ * Upper bound for the daily job's query: the end of today in Central time. Due dates are stored
+ * as 23:59:59 Central, which is already the next day in UTC, so a UTC-day cutoff would miss
+ * requests due today. reminderDue() makes the final decision.
+ */
+export function reminderQueryCutoff(now: Date): string {
+  return endOfDayCentral(centralDate(now));
 }

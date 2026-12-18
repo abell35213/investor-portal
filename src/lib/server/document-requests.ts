@@ -3,7 +3,7 @@ import "server-only";
 import { logAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { centralDate, formatDate } from "@/lib/deals/metrics";
-import { reminderDue } from "@/lib/documents/reminders";
+import { reminderDue, reminderQueryCutoff } from "@/lib/documents/reminders";
 import { DOCUMENT_TYPE_LABEL, REJECT_REASON_LABEL, type DocumentType, type RejectReason } from "@/lib/documents/types";
 import { appUrl, sendEmail } from "@/lib/email/send";
 import { documentRequestEmail, documentReviewedEmail } from "@/lib/email/templates";
@@ -160,7 +160,7 @@ export async function sendDueReminders(now: Date = new Date()): Promise<number> 
     .select("id, entity_id, doc_type, due_at, last_reminded_on")
     .in("status", ["open", "rejected"])
     .not("due_at", "is", null)
-    .lte("due_at", now.toISOString().slice(0, 10) + "T23:59:59Z")
+    .lte("due_at", reminderQueryCutoff(now))
     .limit(500);
   let sent = 0;
   for (const r of requests ?? []) {

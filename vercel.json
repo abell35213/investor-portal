@@ -11,7 +11,7 @@
     },
     {
       "path": "/api/cron/rescan-documents",
-      "schedule": "0 * * * *"
+      "schedule": "30 9 * * *"
     }
   ]
 }

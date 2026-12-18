@@ -23,7 +23,8 @@ npm run dev                          # http://localhost:3000
 
 Uploads land in a quarantine bucket, are checked by content (PDF, JPEG or PNG, 25 MB), scanned
 by ClamAV, re-encoded if they are images (no EXIF or GPS), then stored in `investor-docs` or
-`internal-docs`. Without the scanner they stay in quarantine until the hourly job can scan them.
+`internal-docs`. Without the scanner they stay in quarantine until the daily rescan job can scan
+them (make it hourly in `vercel.json` once on Vercel Pro; Hobby allows only daily cron jobs).
 See [scan-worker/README.md](scan-worker/README.md) for hosting the scanner.
 
 There is no public sign-up. The seed writes each user's password and TOTP secret to

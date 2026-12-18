@@ -20,8 +20,8 @@ export type ChecklistInput = {
   twoFactor: boolean;
   disclosuresAccepted: boolean;
   entity: { type: EntityType; legal_name: string; state: string; ein_last4: string | null };
-  /** The entity's document requests. */
-  requests: { doc_type: DocumentType; status: RequestStatus }[];
+  /** The entity's document requests. The newest of each type decides (created_at, ISO time). */
+  requests: { doc_type: DocumentType; status: RequestStatus; created_at?: string }[];
   /** Clean documents of the entity the user can see (deal or entity level). */
   documents: { doc_type: DocumentType }[];
 };
@@ -32,10 +32,15 @@ function isBusinessEntity(type: EntityType): boolean {
 }
 
 function documentStatus(type: DocumentType, input: ChecklistInput): ChecklistStatus {
-  const requests = input.requests.filter((r) => r.doc_type === type);
-  if (requests.some((r) => r.status === "approved")) return "done";
-  if (requests.some((r) => r.status === "submitted")) return "waiting";
-  if (requests.length === 0 && input.documents.some((d) => d.doc_type === type)) return "done";
+  const requests = input.requests
+    .filter((r) => r.doc_type === type)
+    .sort((a, b) => (Date.parse(b.created_at ?? "") || 0) - (Date.parse(a.created_at ?? "") || 0));
+  // The newest request decides: a fresh request (a W-9 refresh, say) reopens an item that was
+  // approved before.
+  const current = requests[0];
+  if (!current) return input.documents.some((d) => d.doc_type === type) ? "done" : "todo";
+  if (current.status === "approved") return "done";
+  if (current.status === "submitted") return "waiting";
   return "todo";
 }
 

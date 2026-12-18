@@ -51,6 +51,30 @@ describe("onboarding checklist", () => {
     expect(s).toMatchObject({ proof_of_funds: "done", preapproval: "waiting", w9: "todo", entity_documents: "todo" });
   });
 
+  it("follows the newest request of a type: a new request reopens an item approved before", () => {
+    const s = status(
+      base({
+        requests: [
+          { doc_type: "w9", status: "approved", created_at: "2026-01-10T00:00:00Z" },
+          { doc_type: "w9", status: "open", created_at: "2026-12-01T00:00:00Z" },
+        ],
+      }),
+    );
+    expect(s.w9).toBe("todo");
+  });
+
+  it("follows the newest request of a type: a new approval completes an item rejected before", () => {
+    const s = status(
+      base({
+        requests: [
+          { doc_type: "w9", status: "approved", created_at: "2026-12-01T00:00:00Z" },
+          { doc_type: "w9", status: "rejected", created_at: "2026-01-10T00:00:00Z" },
+        ],
+      }),
+    );
+    expect(s.w9).toBe("done");
+  });
+
   it("counts a clean document on file when nothing was requested", () => {
     expect(status(base({ documents: [{ doc_type: "w9" }] })).w9).toBe("done");
     // ...but an open request for it still needs an upload.

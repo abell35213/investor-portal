@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reminderDue } from "@/lib/documents/reminders";
+import { reminderDue, reminderQueryCutoff } from "@/lib/documents/reminders";
 
 // Due Jan 5, 2027 at end of day Central (06:00 UTC on Jan 6 in winter, CST = UTC-6).
 const DUE = new Date("2027-01-06T05:59:59Z");
@@ -32,5 +32,20 @@ describe("document request reminders", () => {
 
   it("accepts the ISO string the database returns", () => {
     expect(reminderDue("2027-01-06T05:59:59+00:00", on(5), null)).toBe(true);
+  });
+});
+
+describe("reminder query cutoff", () => {
+  it("reaches the end of today in Central time, so a request due today is fetched on its due date", () => {
+    // The daily job runs at 14:00 UTC (8 am Central). A request due Jan 5 is stored as
+    // 23:59:59 Central = 05:59:59 UTC on Jan 6, after the end of the UTC day.
+    const cutoff = reminderQueryCutoff(new Date("2027-01-05T14:00:00Z"));
+    expect(cutoff).toBe("2027-01-06T05:59:59.000Z");
+    expect(Date.parse(DUE.toISOString()) <= Date.parse(cutoff)).toBe(true);
+    expect(reminderDue(DUE, new Date("2027-01-05T14:00:00Z"), null)).toBe(true);
+  });
+
+  it("follows daylight saving time", () => {
+    expect(reminderQueryCutoff(new Date("2027-07-05T14:00:00Z"))).toBe("2027-07-06T04:59:59.000Z");
   });
 });

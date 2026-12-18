@@ -24,7 +24,7 @@ import { createClient } from "@/lib/supabase/server";
  *      and type by content, SHA-256, malware scan, re-encode images, move to the final bucket,
  *      mark the row clean, record file_scans, delete the quarantine copy. Infected or refused
  *      files are deleted from quarantine and never reach a readable bucket. If the scanner is
- *      unreachable the file stays in quarantine and the hourly job tries again (fail closed).
+ *      unreachable the file stays in quarantine and the scheduled job tries again (fail closed).
  *
  * Reads for investors and agents always use the user's session client (RLS). Every query
  * lists its columns.
@@ -229,7 +229,7 @@ export async function processPendingDocument(documentId: string, actorId: string
   return { status: "clean", documentId };
 }
 
-/** Hourly job: retry pending scans; give up on uploads that never arrived after a day. */
+/** Scheduled job: retry pending scans; give up on uploads that never arrived after a day. */
 export async function rescanPendingDocuments(): Promise<{ processed: number; abandoned: number }> {
   const admin = createAdminClient();
   const { data: pending } = await admin
@@ -312,7 +312,11 @@ export async function setLegalHold(user: CurrentUser, documentId: string, hold: 
  */
 export async function purgeProhibitedDocument(user: CurrentUser, documentId: string): Promise<{ ok: boolean; message: string }> {
   const supabase = await createClient();
-  const { data: doc } = await supabase.from("documents").select("id, doc_type, storage_bucket, storage_path, legal_hold, created_at").eq("id", documentId).maybeSingle();
+  const { data: doc } = await supabase
+    .from("documents")
+    .select("id, doc_type, storage_bucket, storage_path, quarantine_path, legal_hold, created_at")
+    .eq("id", documentId)
+    .maybeSingle();
   if (!doc) return { ok: false, message: "Document not found." };
   if (doc.doc_type !== "w9" && doc.doc_type !== "proof_of_funds") return { ok: false, message: "Only a W-9 or proof of funds can be purged." };
   if (doc.legal_hold) return { ok: false, message: "This document is under legal hold." };
@@ -323,7 +327,10 @@ export async function purgeProhibitedDocument(user: CurrentUser, documentId: str
   if (deleteError || !count) {
     return { ok: false, message: "It can no longer be purged: the 30-day window has passed. It is kept under normal retention." };
   }
-  if (doc.storage_path) await createAdminClient().storage.from(doc.storage_bucket).remove([doc.storage_path]);
+  // The file is either stored (clean) or still in quarantine (scan pending): remove whichever exists.
+  const storage = createAdminClient().storage;
+  if (doc.storage_path) await storage.from(doc.storage_bucket).remove([doc.storage_path]);
+  if (doc.quarantine_path) await storage.from(QUARANTINE).remove([doc.quarantine_path]);
   await logAudit({ orgId: user.orgId, actorId: user.id, action: "document.purge", entity: "documents", entityId: documentId, aal: user.aal, before: { doc_type: doc.doc_type, created_at: doc.created_at }, after: { reason: "prohibited_content" } });
   return { ok: true, message: "The document and its file were deleted." };
 }
