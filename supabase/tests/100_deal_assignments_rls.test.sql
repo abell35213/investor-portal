@@ -260,9 +260,14 @@ select throws_ok(
      values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000b',
              'a0000000-0000-4000-8000-00000000000c', 'crew', 'a0000000-0000-4000-8000-00000000000a') $$,
   '23514', null, 'admin: a crew assignment needs an end date');
+select throws_ok(
+  $$ insert into public.deal_assignments (org_id, deal_id, property_id, profile_id, role, access_expires_at, created_by)
+     values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000a',
+             'a0000000-0000-4000-8000-00000000000c', 'crew', now() + interval '7 days', 'a0000000-0000-4000-8000-00000000000a') $$,
+  '23503', null, 'admin: a crew assignment cannot name a property other than its deal''s');
 select lives_ok(
-  $$ insert into public.deal_assignments (org_id, deal_id, profile_id, role, created_by)
-     values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000b',
+  $$ insert into public.deal_assignments (org_id, deal_id, property_id, profile_id, role, created_by)
+     values ('00000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b',
              'a0000000-0000-4000-8000-00000000000b', 'agent', 'a0000000-0000-4000-8000-00000000000a') $$,
   'admin: can assign an agent');
 select is(

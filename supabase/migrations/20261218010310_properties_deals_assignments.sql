@@ -88,7 +88,8 @@ create table public.deal_assignments (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id),
   deal_id uuid not null,
-  -- Filled from the deal by a trigger; follows the deal if its property changes.
+  -- Must be the deal's property (the composite foreign key below enforces it); filled from
+  -- the deal when left out, and follows the deal if its property changes.
   property_id uuid not null,
   profile_id uuid not null,
   role public.assignment_role not null,
@@ -121,7 +122,8 @@ comment on table public.deal_assignments is
 -------------------------------------------------------------------------------
 -- Assignment integrity
 -------------------------------------------------------------------------------
--- property_id always comes from the deal; clients never choose it.
+-- Fills property_id from the deal when it is left out. A wrong value can't get in either
+-- way: foreign key (deal_id, property_id) -> deals (id, property_id) rejects it.
 create function private.deal_assignments_set_property()
 returns trigger
 language plpgsql
@@ -129,14 +131,16 @@ security definer
 set search_path = ''
 as $$
 begin
-  select d.property_id into new.property_id from public.deals d where d.id = new.deal_id;
+  if new.property_id is null then
+    select d.property_id into new.property_id from public.deals d where d.id = new.deal_id;
+  end if;
   return new;
 end;
 $$;
 revoke all on function private.deal_assignments_set_property() from public, anon, authenticated;
 
 create trigger deal_assignments_set_property
-  before insert or update of deal_id on public.deal_assignments
+  before insert on public.deal_assignments
   for each row execute function private.deal_assignments_set_property();
 
 -- The person's organization role must match the assignment role. An AFTER trigger, so RLS
@@ -353,7 +357,7 @@ grant update (property_id, entity_id, stage, reserved_on, contract_price_cents, 
   on public.deals to authenticated;
 
 grant select on public.deal_assignments to authenticated;
-grant insert (org_id, deal_id, profile_id, role, access_expires_at, expiry_follows_renovation, created_by)
+grant insert (org_id, deal_id, property_id, profile_id, role, access_expires_at, expiry_follows_renovation, created_by)
   on public.deal_assignments to authenticated;
 grant update (access_expires_at, expiry_follows_renovation, ended_at, ended_reason)
   on public.deal_assignments to authenticated;
