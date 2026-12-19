@@ -158,6 +158,20 @@ values ('00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-0000000
 insert into public.photos (org_id, property_id, phase, room, source, scan_status, storage_path, thumb_path, sha256, uploaded_by)
 values ('00000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-00000000000a', 'before', 'Kitchen', 'crew', 'clean',
         'x/photo.jpg', 'x/photo-thumb.jpg', repeat('b', 64), 'a0000000-0000-4000-8000-00000000000c');
+-- Phase 5: an extraction (with its check results), AI usage and approved financials.
+select public.record_extraction(
+  'dc000000-0000-4000-8000-00000000000a', 'appraisal_1004_1007', 1, 30, 'appraisal.v1', 'test-model', 'test-classifier',
+  jsonb_build_object(
+    'appraised_value', jsonb_build_object('value', 17000000, 'page', 1),
+    'effective_date', jsonb_build_object('value', '2026-11-01', 'page', 1),
+    'report_date', jsonb_build_object('value', '2026-11-05', 'page', 1),
+    'appraiser_name', null, 'market_rent', null, 'comparable_count', null),
+  '[]'::jsonb, false, 'ee000000-0000-4000-8000-00000000000a');
+insert into public.ai_usage (org_id, feature, model_id, input_tokens, output_tokens, cost_usd)
+values ('00000000-0000-4000-8000-000000000001', 'extract', 'test-model', 1000, 100, 0.003);
+insert into public.deal_financials (deal_id, org_id, appraised_value_cents, appraisal_extraction_id)
+values ('d0000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-000000000001', 17000000,
+        'ee000000-0000-4000-8000-00000000000a');
 insert into storage.buckets (id, name, public) values ('aal-test', 'aal-test', false);
 insert into storage.objects (bucket_id, name, owner_id)
 values ('aal-test', 'a0000000-0000-4000-8000-00000000000a/file.pdf', 'a0000000-0000-4000-8000-00000000000a');

@@ -211,8 +211,12 @@ select is_empty(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'private')
        and has_function_privilege('authenticated', p.oid, 'execute')
-       and p.prosrc ~* '(deal_internal|acquisition_price|rehab_budget|rehab_actual|margin_cents)' $$,
-  'no function that signed-in users can call reads deal_internal');
+       and p.prosrc ~* '(deal_internal|acquisition_price|rehab_budget|rehab_actual|margin_cents)'
+       -- Phase 5: approving an internal closing statement writes the acquisition price. It
+       -- refuses everyone but active aal2 admins and returns only a status word
+       -- (supabase/tests/230_extraction_approval.test.sql).
+       and n.nspname || '.' || p.proname <> 'public.approve_extraction' $$,
+  'no function that signed-in users can call reads deal_internal (approve_extraction is admin-only)');
 select is_empty(
   $$ select table_name::text || '.' || column_name::text
      from information_schema.columns
