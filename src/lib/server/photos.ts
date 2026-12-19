@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { checkUpload, MAX_UPLOAD_BYTES } from "@/lib/documents/file-type";
 import { scanBytes } from "@/lib/documents/malware-scan";
+import { arrivedWhileAssigned } from "@/lib/photos/access";
 import { processPhoto } from "@/lib/photos/process-image";
 import type { PhotoPhase } from "@/lib/photos/sizing";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +25,11 @@ import { createClient } from "@/lib/supabase/server";
  *      re-encode (upright, at most 2000 px, JPEG 80, no metadata) plus a thumbnail, store both
  *      in property-photos, mark the row clean, record file_scans, delete the quarantine copy.
  *      If the scanner is unreachable the photo stays in quarantine and the scheduled job retries.
+ *
+ * Crew access is re-checked at every step, not only by RLS on the first insert: a retry that
+ * reuses a pending row and the finish step ask the crew member's own session whether the property
+ * is still a live assignment, and the pipeline itself (finish and the scheduled rescan) accepts a
+ * crew photo only if its bytes reached quarantine while the assignment was live.
  *
  * Reads and admin changes use the user's session client (RLS). Every query lists its columns.
  */
@@ -64,6 +70,32 @@ function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+/** Asked through the crew member's own session: crew_properties lists only live assignments. */
+async function crewStillAssigned(propertyId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("crew_properties").select("property_id").eq("property_id", propertyId).limit(1);
+  return !error && (data?.length ?? 0) > 0;
+}
+
+/** Refuses a pending photo whose uploader no longer has access: rejected, quarantine copy deleted. */
+async function refuseAccessEnded(photo: { id: string; org_id: string; quarantine_path: string | null }, actorId: string | null) {
+  const admin = createAdminClient();
+  await admin.from("photos").update({ scan_status: "rejected", scanned_at: new Date().toISOString(), quarantine_path: null }).eq("id", photo.id).eq("scan_status", "pending");
+  if (photo.quarantine_path) await admin.storage.from(QUARANTINE).remove([photo.quarantine_path]);
+  await logAudit({ orgId: photo.org_id, actorId, entity: "photos", entityId: photo.id, aal: actorId ? "aal2" : null, action: "photo.refused", after: { reason: "access_ended" } });
+}
+
+/** When the quarantine copy was last written, from Storage's own record, or null if it isn't there. */
+async function quarantineWrittenAt(path: string): Promise<string | null> {
+  const slash = path.lastIndexOf("/");
+  const folder = path.slice(0, slash);
+  const name = path.slice(slash + 1);
+  const { data, error } = await createAdminClient().storage.from(QUARANTINE).list(folder, { search: name, limit: 10 });
+  if (error) return null;
+  const file = data?.find((f) => f.name === name);
+  return file?.updated_at ?? file?.created_at ?? null;
+}
+
 export async function startPhotoUpload(user: CurrentUser, meta: PhotoUploadMeta): Promise<StartPhotoUploadResult> {
   if (user.role !== "crew" && user.role !== "admin") return { ok: false, retryable: false, message: "Your account can't upload photos." };
   if (!Number.isInteger(meta.sizeBytes) || meta.sizeBytes < 1 || meta.sizeBytes > MAX_UPLOAD_BYTES) {
@@ -87,6 +119,11 @@ export async function startPhotoUpload(user: CurrentUser, meta: PhotoUploadMeta)
     if (existing.scan_status === "clean") return { ok: true, done: true };
     if (existing.scan_status !== "pending" || !existing.quarantine_path) {
       return { ok: false, retryable: false, message: "That photo was refused. Take it again." };
+    }
+    // The row was made while access was live; a retry gets a new upload URL only if it still is.
+    if (user.role === "crew" && !(await crewStillAssigned(existing.property_id))) {
+      await refuseAccessEnded({ id: existing.id, org_id: user.orgId, quarantine_path: existing.quarantine_path }, user.id);
+      return { ok: false, retryable: false, message: ACCESS_ENDED };
     }
     quarantinePath = existing.quarantine_path;
   } else {
@@ -125,15 +162,19 @@ export async function startPhotoUpload(user: CurrentUser, meta: PhotoUploadMeta)
 export async function finishPhotoUpload(user: CurrentUser, photoId: string): Promise<PhotoOutcome> {
   const { data: photo } = await createAdminClient()
     .from("photos")
-    .select("id")
+    .select("id, org_id, property_id, scan_status, quarantine_path")
     .eq("id", photoId)
     .eq("uploaded_by", user.id)
     .maybeSingle();
   if (!photo) return { status: "not_found" };
+  if (user.role === "crew" && photo.scan_status === "pending" && !(await crewStillAssigned(photo.property_id))) {
+    await refuseAccessEnded(photo, user.id);
+    return { status: "rejected", photoId, message: ACCESS_ENDED };
+  }
   return processPendingPhoto(photoId, user.id);
 }
 
-const PROCESS_COLUMNS = "id, org_id, property_id, phase, room, quarantine_path, scan_status";
+const PROCESS_COLUMNS = "id, org_id, property_id, phase, room, source, uploaded_by, quarantine_path, scan_status";
 
 /** The scan and re-encode pipeline for one pending photo. Service role; safe to run twice. */
 export async function processPendingPhoto(photoId: string, actorId: string | null): Promise<PhotoOutcome> {
@@ -158,6 +199,24 @@ export async function processPendingPhoto(photoId: string, actorId: string | nul
     await logAudit({ ...audit, action: "photo.refused", after: { reason } });
     return { status: "rejected", photoId, message };
   };
+
+  // 0. A crew photo counts only if its bytes arrived while the uploader still had access. This
+  //    covers the scheduled rescan too, which runs whether or not the phone called finish.
+  if (photo.source === "crew") {
+    const [writtenAt, { data: assignments }, { data: uploader }] = await Promise.all([
+      quarantineWrittenAt(photo.quarantine_path),
+      admin
+        .from("deal_assignments")
+        .select("created_at, access_expires_at, ended_at")
+        .eq("profile_id", photo.uploaded_by ?? "")
+        .eq("property_id", photo.property_id)
+        .eq("role", "crew"),
+      admin.from("profiles").select("role, deactivated_at").eq("id", photo.uploaded_by ?? "").maybeSingle(),
+    ]);
+    if (!writtenAt || !arrivedWhileAssigned(assignments ?? [], uploader ?? null, writtenAt)) {
+      return reject("access_ended", ACCESS_ENDED);
+    }
+  }
 
   // 1. Size and type by content: a photo is a JPEG or PNG.
   const check = checkUpload(original);

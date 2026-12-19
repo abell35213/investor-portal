@@ -159,6 +159,99 @@ test("crew get a 404 on an expired property and a 403 on documents and financial
   expect(room?.status()).toBe(404);
 });
 
+/** The crew member's live assignment on the LLC property, to expire it and put it back. */
+async function llcCrewAssignment() {
+  const { data } = await serviceClient()
+    .from("deal_assignments")
+    .select("id, access_expires_at")
+    .eq("deal_id", seedDeal("llc").id)
+    .eq("profile_id", seedUser("crew").userId)
+    .eq("role", "crew")
+    .is("ended_at", null)
+    .single();
+  return data!;
+}
+
+test("a photo queued before access ended is refused when it retries after", async ({ page, context }) => {
+  const llc = seedDeal("llc");
+  const admin = serviceClient();
+  const assignment = await llcCrewAssignment();
+  const started = new Date().toISOString();
+  await signIn(page, seedUser("crew"));
+  await page.goto(`/crew/properties/${llc.propertyId}`);
+  // The signal drops between saving the photo row and sending its bytes.
+  await page.route("**/storage/v1/object/upload/sign/**", (route) => route.abort("internetdisconnected"));
+  await page.getByRole("button", { name: "Before", exact: true }).click();
+  await page.getByRole("button", { name: "Kitchen", exact: true }).click();
+  await page.getByTestId("camera-input").setInputFiles({ name: "IMG_0002.jpg", mimeType: "image/jpeg", buffer: await cameraJpeg({ r: 10, g: 20, b: 30 }) });
+  await page.getByRole("button", { name: "Upload 1 photo" }).click();
+  await expect(page.getByTestId("upload-status")).toContainText("1 photo waiting to upload");
+  let photoId = "";
+  await expect
+    .poll(async () => {
+      const { data } = await admin.from("photos").select("id, scan_status").eq("property_id", llc.propertyId).eq("uploaded_by", seedUser("crew").userId).gte("created_at", started);
+      photoId = data?.[0]?.id ?? "";
+      return data?.map((p) => p.scan_status);
+    })
+    .toEqual(["pending"]);
+
+  try {
+    // Access ends while the photo waits on the phone.
+    await admin.from("deal_assignments").update({ access_expires_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", assignment.id);
+    await page.unroute("**/storage/v1/object/upload/sign/**");
+    await context.setOffline(false);
+    // The queue resumes on the next crew page it can load.
+    await page.goto("/crew");
+    const failed = page.getByRole("alert").filter({ hasText: "couldn't be uploaded" });
+    await expect(failed).toContainText("You can no longer upload to this property", { timeout: 30_000 });
+    const { data: refused } = await admin.from("photos").select("scan_status, storage_path, quarantine_path").eq("id", photoId).single();
+    expect(refused).toEqual({ scan_status: "rejected", storage_path: null, quarantine_path: null });
+    // The crew member clears it from the phone.
+    await failed.getByRole("button", { name: /Remove from this phone/ }).click();
+    await expect(failed).toHaveCount(0);
+  } finally {
+    await admin.from("deal_assignments").update({ access_expires_at: assignment.access_expires_at }).eq("id", assignment.id);
+  }
+});
+
+test("the rescan job refuses bytes that reached quarantine after access ended", async ({ request }) => {
+  const secret = process.env.CRON_SECRET;
+  test.skip(!secret, "CRON_SECRET is not set for this run");
+  const admin = serviceClient();
+  // The individual's property: the crew assignment there expired yesterday. A row made while it was
+  // live (dated 10 minutes ago so the job picks it up), whose bytes arrive only now.
+  const property = seedDeal("individual").propertyId;
+  const { data: prop } = await admin.from("properties").select("org_id").eq("id", property).single();
+  const id = crypto.randomUUID();
+  const quarantinePath = `photos/${prop!.org_id}/${id}`;
+  const { error } = await admin.from("photos").insert({
+    id,
+    org_id: prop!.org_id,
+    property_id: property,
+    phase: "after",
+    room: "Kitchen",
+    alt_text: "",
+    source: "crew",
+    uploaded_by: seedUser("crew").userId,
+    scan_status: "pending",
+    quarantine_path: quarantinePath,
+    created_at: new Date(Date.now() - 10 * 60_000).toISOString(),
+  });
+  expect(error).toBeNull();
+  const upload = await admin.storage.from("quarantine").upload(quarantinePath, await cameraJpeg({ r: 200, g: 10, b: 10 }), { contentType: "image/jpeg" });
+  expect(upload.error).toBeNull();
+
+  const res = await request.get("/api/cron/rescan-documents", { headers: { Authorization: `Bearer ${secret}` } });
+  expect(res.status()).toBe(200);
+
+  const { data: photo } = await admin.from("photos").select("scan_status, storage_path, quarantine_path").eq("id", id).single();
+  expect(photo).toEqual({ scan_status: "rejected", storage_path: null, quarantine_path: null });
+  const { data: leftover } = await admin.storage.from("quarantine").list(`photos/${prop!.org_id}`, { search: id });
+  expect(leftover?.filter((f) => f.name === id) ?? []).toEqual([]);
+  const { data: stored } = await admin.storage.from("property-photos").list(`${prop!.org_id}/${property}`, { search: id });
+  expect(stored ?? []).toEqual([]);
+});
+
 test("admins relabel, choose the cover and pair before and after", async ({ page }) => {
   const llc = seedDeal("llc");
   await signIn(page, seedUser("admin"));
