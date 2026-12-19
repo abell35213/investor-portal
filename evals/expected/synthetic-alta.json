@@ -1,0 +1,72 @@
+{
+  "file": "synthetic-alta.pdf",
+  "mime_type": "application/pdf",
+  "pages": 2,
+  "sections": [
+    {
+      "doc_type": "alta_settlement",
+      "page_start": 1,
+      "page_end": 2,
+      "schema_version": "settlement.v1",
+      "fields": {
+        "contract_price": {
+          "value": 16500000,
+          "page": 1
+        },
+        "loan_amount": {
+          "value": 12375000,
+          "page": 1
+        },
+        "cash_to_close": {
+          "value": 3846145,
+          "page": 2
+        },
+        "total_closing_costs": {
+          "value": 562345,
+          "page": 1
+        },
+        "earnest_money_credit": {
+          "value": 500000,
+          "page": 1
+        },
+        "seller_credits": {
+          "value": 300000,
+          "page": 1
+        },
+        "prorations": {
+          "value": -41200,
+          "page": 1
+        },
+        "closing_date": {
+          "value": "2027-02-15",
+          "page": 1
+        },
+        "lender": {
+          "value": "Sample Lending LLC",
+          "page": 1
+        },
+        "title_company": {
+          "value": "Example Title Company",
+          "page": 1
+        },
+        "buyer_total_debits": {
+          "value": 17062345,
+          "page": 2
+        },
+        "buyer_total_credits": {
+          "value": 17062345,
+          "page": 2
+        },
+        "seller_total_debits": {
+          "value": 16500000,
+          "page": 2
+        },
+        "seller_total_credits": {
+          "value": 16500000,
+          "page": 2
+        }
+      }
+    }
+  ],
+  "flags": []
+}

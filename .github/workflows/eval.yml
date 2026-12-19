@@ -1,0 +1,63 @@
+name: Extraction eval
+
+# Field-level accuracy of the AI extraction pipeline on evals/ (docs/SPEC.md: a model or prompt
+# change needs the eval set to show no drop). Runs only when the AI code or the eval set changes,
+# because every run calls the Claude API (about $1-3 for 30-40 documents).
+#
+# Needs the ANTHROPIC_API_KEY Actions secret; fails without it so an AI change can't merge
+# unchecked. Model IDs are the same variables the app uses.
+
+on:
+  push:
+    paths:
+      - "src/lib/ai/**"
+      - "src/lib/extractions/**"
+      - "evals/**"
+      - "scripts/eval-extract.ts"
+      - ".github/workflows/eval.yml"
+  pull_request:
+    paths:
+      - "src/lib/ai/**"
+      - "src/lib/extractions/**"
+      - "evals/**"
+      - "scripts/eval-extract.ts"
+      - ".github/workflows/eval.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: eval:extract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_MODEL_HAIKU: ${{ vars.CLAUDE_MODEL_HAIKU || 'claude-haiku-5-5' }}
+      CLAUDE_MODEL_SONNET: ${{ vars.CLAUDE_MODEL_SONNET || 'claude-sonnet-5-5' }}
+    steps:
+      - name: Require the API key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the ANTHROPIC_API_KEY Actions secret to run the extraction eval."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Field-level accuracy against evals/baseline.json
+        run: npm run eval:extract
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/
+          retention-days: 14

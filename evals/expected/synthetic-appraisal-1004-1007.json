@@ -1,0 +1,41 @@
+{
+  "file": "synthetic-appraisal-1004-1007.pdf",
+  "mime_type": "application/pdf",
+  "pages": 8,
+  "sections": [
+    {
+      "doc_type": "appraisal_1004_1007",
+      "page_start": 1,
+      "page_end": 8,
+      "schema_version": "appraisal.v1",
+      "rent_schedule_detected": true,
+      "fields": {
+        "appraised_value": {
+          "value": 17000000,
+          "page": 3
+        },
+        "effective_date": {
+          "value": "2026-11-01",
+          "page": 3
+        },
+        "report_date": {
+          "value": "2026-11-05",
+          "page": 6
+        },
+        "appraiser_name": {
+          "value": "Jordan Example",
+          "page": 6
+        },
+        "market_rent": {
+          "value": 145000,
+          "page": 8
+        },
+        "comparable_count": {
+          "value": 4,
+          "page": 2
+        }
+      }
+    }
+  ],
+  "flags": []
+}

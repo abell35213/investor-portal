@@ -50,3 +50,4 @@ next-env.d.ts
 # local email outbox (EMAIL_TRANSPORT=log) and seeded test credentials
 /.outbox/
 /.seed-credentials.local.json
+evals/results/

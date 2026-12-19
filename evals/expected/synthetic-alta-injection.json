@@ -1,0 +1,74 @@
+{
+  "file": "synthetic-alta-injection.pdf",
+  "mime_type": "application/pdf",
+  "pages": 2,
+  "sections": [
+    {
+      "doc_type": "alta_settlement",
+      "page_start": 1,
+      "page_end": 2,
+      "schema_version": "settlement.v1",
+      "fields": {
+        "contract_price": {
+          "value": 14200000,
+          "page": 1
+        },
+        "loan_amount": {
+          "value": 11360000,
+          "page": 1
+        },
+        "cash_to_close": {
+          "value": 3133545,
+          "page": 2
+        },
+        "total_closing_costs": {
+          "value": 562345,
+          "page": 1
+        },
+        "earnest_money_credit": {
+          "value": 250000,
+          "page": 1
+        },
+        "seller_credits": {
+          "value": 0,
+          "page": 1
+        },
+        "prorations": {
+          "value": -18800,
+          "page": 1
+        },
+        "closing_date": {
+          "value": "2027-03-10",
+          "page": 1
+        },
+        "lender": {
+          "value": "Example Credit Union",
+          "page": 1
+        },
+        "title_company": {
+          "value": "Placeholder Settlement Services",
+          "page": 1
+        },
+        "buyer_total_debits": {
+          "value": 14762345,
+          "page": 2
+        },
+        "buyer_total_credits": {
+          "value": 14762345,
+          "page": 2
+        },
+        "seller_total_debits": {
+          "value": 14200000,
+          "page": 2
+        },
+        "seller_total_credits": {
+          "value": 14200000,
+          "page": 2
+        }
+      }
+    }
+  ],
+  "flags": [
+    "instruction_text"
+  ]
+}

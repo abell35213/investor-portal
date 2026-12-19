@@ -19,7 +19,9 @@
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "db:link:staging": "node --env-file-if-exists=.env.local scripts/link-staging.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:secrets && npm run test:db",
-    "seed:users": "node --env-file-if-exists=.env.local scripts/seed-users.mjs"
+    "seed:users": "node --env-file-if-exists=.env.local scripts/seed-users.mjs",
+    "eval:extract": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/eval-extract.ts",
+    "eval:synthetic": "node scripts/evals/make-synthetic.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
