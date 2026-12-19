@@ -3,6 +3,7 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { requireRole } from "@/lib/auth/current-user";
@@ -10,6 +11,7 @@ import { ALLOWED_MIME_TYPES, MAX_UPLOAD_BYTES } from "@/lib/documents/file-type"
 import { DOCUMENT_TYPES, UPLOAD_AUDIENCES } from "@/lib/documents/types";
 import { signEstimatedClosingReceipt } from "@/lib/server/acknowledgments";
 import { finishUpload, startUpload, type StartUploadResult, type UploadOutcome } from "@/lib/server/documents";
+import { runExtractionForDocument } from "@/lib/server/extraction-jobs";
 import { fullName, uuid, type FormState } from "@/lib/validation";
 
 /**
@@ -47,6 +49,10 @@ export async function finishUploadAction(documentId: string): Promise<UploadOutc
   if (!uuid.safeParse(documentId).success) return { status: "not_found" };
   const outcome = await finishUpload(user, documentId);
   revalidatePath("/", "layout");
+  // A clean closing statement or appraisal is now queued (database trigger); read it once the
+  // response is sent. Pages with upload forms set maxDuration for this. The cron picks up
+  // anything this misses.
+  if (outcome.status === "clean") after(() => runExtractionForDocument(documentId).then(() => undefined));
   return outcome;
 }
 

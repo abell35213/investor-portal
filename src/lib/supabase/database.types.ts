@@ -55,6 +55,32 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     }
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "cache_write_tokens": number,"cached_tokens": number,"cost_usd": number | null,"created_at": string,"document_id": string | null,"feature": string,"id": string,"input_tokens": number,"model_id": string,"org_id": string,"output_tokens": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cache_write_tokens"?: number,"cached_tokens"?: number,"cost_usd"?: number | null,"created_at"?: string,"document_id"?: string | null,"feature": string,"id"?: string,"input_tokens": number,"model_id": string,"org_id": string,"output_tokens": number,"user_id"?: string | null
+                  }
+                  Update: {
+                    "cache_write_tokens"?: number,"cached_tokens"?: number,"cost_usd"?: number | null,"created_at"?: string,"document_id"?: string | null,"feature"?: string,"id"?: string,"input_tokens"?: number,"model_id"?: string,"org_id"?: string,"output_tokens"?: number,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "aal": string | null,"action": string,"actor_id": string | null,"after": Json | null,"before": Json | null,"created_at": string,"entity": string | null,"entity_id": string | null,"id": number,"ip": unknown,"org_id": string,"user_agent": string | null
@@ -117,6 +143,50 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"deal_financials": {
+                  Row: {
+                    "appraisal_effective_date": string | null,"appraisal_extraction_id": string | null,"appraised_value_cents": number | null,"approved_at": string | null,"approved_by": string | null,"cash_to_close_cents": number | null,"closing_costs_cents": number | null,"closing_date": string | null,"created_at": string,"deal_id": string,"earnest_money_credit_cents": number | null,"loan_amount_cents": number | null,"market_rent_cents": number | null,"org_id": string,"purchase_price_cents": number | null,"seller_credits_cents": number | null,"settlement_extraction_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appraisal_effective_date"?: string | null,"appraisal_extraction_id"?: string | null,"appraised_value_cents"?: number | null,"approved_at"?: string | null,"approved_by"?: string | null,"cash_to_close_cents"?: number | null,"closing_costs_cents"?: number | null,"closing_date"?: string | null,"created_at"?: string,"deal_id": string,"earnest_money_credit_cents"?: number | null,"loan_amount_cents"?: number | null,"market_rent_cents"?: number | null,"org_id": string,"purchase_price_cents"?: number | null,"seller_credits_cents"?: number | null,"settlement_extraction_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "appraisal_effective_date"?: string | null,"appraisal_extraction_id"?: string | null,"appraised_value_cents"?: number | null,"approved_at"?: string | null,"approved_by"?: string | null,"cash_to_close_cents"?: number | null,"closing_costs_cents"?: number | null,"closing_date"?: string | null,"created_at"?: string,"deal_id"?: string,"earnest_money_credit_cents"?: number | null,"loan_amount_cents"?: number | null,"market_rent_cents"?: number | null,"org_id"?: string,"purchase_price_cents"?: number | null,"seller_credits_cents"?: number | null,"settlement_extraction_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deal_financials_appraisal_extraction_id_fkey"
+      columns: ["appraisal_extraction_id"]
+isOneToOne: false
+      referencedRelation: "document_extractions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_financials_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_financials_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "deal_financials_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deal_financials_settlement_extraction_id_fkey"
+      columns: ["settlement_extraction_id"]
+isOneToOne: false
+      referencedRelation: "document_extractions"
+      referencedColumns: ["id"]
     }
                   ]
                 },"deal_internal": {
@@ -189,6 +259,44 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     }
                   ]
+                },"document_extractions": {
+                  Row: {
+                    "classifier_model_id": string | null,"created_at": string,"doc_type_detected": Database["public"]['Enums']["extraction_doc_type"],"document_id": string,"fields": NonNullable<Json>,"fields_edited_at": string | null,"fields_edited_by": string | null,"flags": NonNullable<Json>,"id": string,"model_fields": NonNullable<Json>,"model_id": string,"org_id": string,"page_end": number,"page_start": number,"reject_reason": string | null,"rent_schedule_detected": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"run_id": string | null,"schema_version": string,"status": Database["public"]['Enums']["extraction_review_status"],"updated_at": string,"validation_status": Database["public"]['Enums']["extraction_validation_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "classifier_model_id"?: string | null,"created_at"?: string,"doc_type_detected": Database["public"]['Enums']["extraction_doc_type"],"document_id": string,"fields": NonNullable<Json>,"fields_edited_at"?: string | null,"fields_edited_by"?: string | null,"flags"?: NonNullable<Json>,"id"?: string,"model_fields": NonNullable<Json>,"model_id": string,"org_id": string,"page_end": number,"page_start": number,"reject_reason"?: string | null,"rent_schedule_detected"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"run_id"?: string | null,"schema_version": string,"status"?: Database["public"]['Enums']["extraction_review_status"],"updated_at"?: string,"validation_status"?: Database["public"]['Enums']["extraction_validation_status"]
+                  }
+                  Update: {
+                    "classifier_model_id"?: string | null,"created_at"?: string,"doc_type_detected"?: Database["public"]['Enums']["extraction_doc_type"],"document_id"?: string,"fields"?: NonNullable<Json>,"fields_edited_at"?: string | null,"fields_edited_by"?: string | null,"flags"?: NonNullable<Json>,"id"?: string,"model_fields"?: NonNullable<Json>,"model_id"?: string,"org_id"?: string,"page_end"?: number,"page_start"?: number,"reject_reason"?: string | null,"rent_schedule_detected"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"run_id"?: string | null,"schema_version"?: string,"status"?: Database["public"]['Enums']["extraction_review_status"],"updated_at"?: string,"validation_status"?: Database["public"]['Enums']["extraction_validation_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_extractions_document_id_org_id_fkey"
+      columns: ["document_id","org_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "document_extractions_fields_edited_by_fkey"
+      columns: ["fields_edited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_extractions_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_extractions_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"document_requests": {
                   Row: {
                     "created_at": string,"deal_id": string | null,"doc_type": Database["public"]['Enums']["document_type"],"due_at": string | null,"entity_id": string,"id": string,"instructions": string | null,"last_reminded_on": string | null,"org_id": string,"reject_reason": Database["public"]['Enums']["request_reject_reason"] | null,"requested_by": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"reviewer_note": string | null,"status": Database["public"]['Enums']["request_status"],"submitted_at": string | null,"updated_at": string
@@ -235,14 +343,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "audience": Database["public"]['Enums']["document_audience"],"created_at": string,"deal_id": string | null,"doc_type": Database["public"]['Enums']["document_type"],"entity_id": string,"extraction_status": Database["public"]['Enums']["extraction_status"],"file_name": string,"id": string,"legal_hold": boolean,"mime_type": string,"org_id": string,"prohibited_content_flagged_at": string | null,"quarantine_path": string | null,"request_id": string | null,"retain_until": string | null,"scan_status": Database["public"]['Enums']["scan_status"],"scanned_at": string | null,"sha256": string | null,"size_bytes": number,"source": Database["public"]['Enums']["document_source"],"storage_bucket": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"version": number,"version_group_id": string,"visible_to_investor": boolean
+                    "audience": Database["public"]['Enums']["document_audience"],"created_at": string,"deal_id": string | null,"doc_type": Database["public"]['Enums']["document_type"],"entity_id": string,"extraction_attempts": number,"extraction_error_code": string | null,"extraction_started_at": string | null,"extraction_status": Database["public"]['Enums']["extraction_status"],"file_name": string,"id": string,"legal_hold": boolean,"mime_type": string,"org_id": string,"prohibited_content_flagged_at": string | null,"quarantine_path": string | null,"request_id": string | null,"retain_until": string | null,"scan_status": Database["public"]['Enums']["scan_status"],"scanned_at": string | null,"sha256": string | null,"size_bytes": number,"source": Database["public"]['Enums']["document_source"],"storage_bucket": string,"storage_path": string | null,"updated_at": string,"uploaded_by": string | null,"version": number,"version_group_id": string,"visible_to_investor": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "audience": Database["public"]['Enums']["document_audience"],"created_at"?: string,"deal_id"?: string | null,"doc_type": Database["public"]['Enums']["document_type"],"entity_id": string,"extraction_status"?: Database["public"]['Enums']["extraction_status"],"file_name": string,"id"?: string,"legal_hold"?: boolean,"mime_type": string,"org_id": string,"prohibited_content_flagged_at"?: string | null,"quarantine_path"?: string | null,"request_id"?: string | null,"retain_until"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"sha256"?: string | null,"size_bytes": number,"source": Database["public"]['Enums']["document_source"],"storage_bucket"?: string,"storage_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"version_group_id": string,"visible_to_investor"?: boolean
+                    "audience": Database["public"]['Enums']["document_audience"],"created_at"?: string,"deal_id"?: string | null,"doc_type": Database["public"]['Enums']["document_type"],"entity_id": string,"extraction_attempts"?: number,"extraction_error_code"?: string | null,"extraction_started_at"?: string | null,"extraction_status"?: Database["public"]['Enums']["extraction_status"],"file_name": string,"id"?: string,"legal_hold"?: boolean,"mime_type": string,"org_id": string,"prohibited_content_flagged_at"?: string | null,"quarantine_path"?: string | null,"request_id"?: string | null,"retain_until"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"sha256"?: string | null,"size_bytes": number,"source": Database["public"]['Enums']["document_source"],"storage_bucket"?: string,"storage_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"version_group_id": string,"visible_to_investor"?: boolean
                   }
                   Update: {
-                    "audience"?: Database["public"]['Enums']["document_audience"],"created_at"?: string,"deal_id"?: string | null,"doc_type"?: Database["public"]['Enums']["document_type"],"entity_id"?: string,"extraction_status"?: Database["public"]['Enums']["extraction_status"],"file_name"?: string,"id"?: string,"legal_hold"?: boolean,"mime_type"?: string,"org_id"?: string,"prohibited_content_flagged_at"?: string | null,"quarantine_path"?: string | null,"request_id"?: string | null,"retain_until"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number,"source"?: Database["public"]['Enums']["document_source"],"storage_bucket"?: string,"storage_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"version_group_id"?: string,"visible_to_investor"?: boolean
+                    "audience"?: Database["public"]['Enums']["document_audience"],"created_at"?: string,"deal_id"?: string | null,"doc_type"?: Database["public"]['Enums']["document_type"],"entity_id"?: string,"extraction_attempts"?: number,"extraction_error_code"?: string | null,"extraction_started_at"?: string | null,"extraction_status"?: Database["public"]['Enums']["extraction_status"],"file_name"?: string,"id"?: string,"legal_hold"?: boolean,"mime_type"?: string,"org_id"?: string,"prohibited_content_flagged_at"?: string | null,"quarantine_path"?: string | null,"request_id"?: string | null,"retain_until"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number,"source"?: Database["public"]['Enums']["document_source"],"storage_bucket"?: string,"storage_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"version"?: number,"version_group_id"?: string,"visible_to_investor"?: boolean
                   }
                   Relationships: [
                     {
@@ -313,6 +421,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"extraction_validations": {
+                  Row: {
+                    "actual": string | null,"check_name": string,"created_at": string,"expected": string | null,"extraction_id": string,"fields": (string)[],"id": string,"org_id": string,"passed": boolean | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual"?: string | null,"check_name": string,"created_at"?: string,"expected"?: string | null,"extraction_id": string,"fields"?: (string)[],"id"?: string,"org_id": string,"passed"?: boolean | null
+                  }
+                  Update: {
+                    "actual"?: string | null,"check_name"?: string,"created_at"?: string,"expected"?: string | null,"extraction_id"?: string,"fields"?: (string)[],"id"?: string,"org_id"?: string,"passed"?: boolean | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "extraction_validations_extraction_id_org_id_fkey"
+      columns: ["extraction_id","org_id"]
+isOneToOne: false
+      referencedRelation: "document_extractions"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "extraction_validations_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
     }
                   ]
                 },"file_scans": {
@@ -543,14 +677,14 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"retention_years": number,"updated_at": string
+                    "created_at": string,"extraction_tolerance_cents": number,"id": string,"name": string,"retention_years": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"retention_years"?: number,"updated_at"?: string
+                    "created_at"?: string,"extraction_tolerance_cents"?: number,"id"?: string,"name": string,"retention_years"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"retention_years"?: number,"updated_at"?: string
+                    "created_at"?: string,"extraction_tolerance_cents"?: number,"id"?: string,"name"?: string,"retention_years"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -862,6 +996,14 @@ isOneToOne: false
               "planned_cost_cents": number,"scope_item_id": string
             }[]
                            },
+"approve_extraction":
+{ Args: { "p_extraction_id": string,"p_flags_reviewed"?: boolean }; Returns: string
+                           },
+"claim_extraction_jobs":
+{ Args: { "p_document_id"?: string,"p_limit"?: number }; Returns: {
+              "attempts": number,"id": string,"org_id": string
+            }[]
+                           },
 "deal_contacts":
 { Args: { "p_deal_id": string }; Returns: {
               "email": string,"full_name": string,"phone": string,"role": Database["public"]['Enums']["assignment_role"]
@@ -872,12 +1014,24 @@ isOneToOne: false
               "access_expires_at": string,"assignment_id": string,"deal_id": string,"org_id": string,"profile_id": string
             }[]
                            },
+"record_extraction":
+{ Args: { "p_classifier_model_id": string,"p_doc_type_detected": Database["public"]['Enums']["extraction_doc_type"],"p_document_id": string,"p_fields": Json,"p_flags": Json,"p_id"?: string,"p_model_id": string,"p_page_end": number,"p_page_start": number,"p_rent_schedule_detected": boolean,"p_run_id"?: string,"p_schema_version": string }; Returns: string
+                           },
+"reject_extraction":
+{ Args: { "p_extraction_id": string,"p_reason": string }; Returns: undefined
+                           },
+"requeue_extraction":
+{ Args: { "p_document_id": string }; Returns: boolean
+                           },
 "revoke_user_sessions":
 { Args: { "p_user_id": string }; Returns: number
+                           },
+"update_extraction_fields":
+{ Args: { "p_extraction_id": string,"p_fields": Json }; Returns: Database["public"]['Enums']["extraction_validation_status"]
                            }
           }
           Enums: {
-            "assignment_role": "agent"|"crew","deal_stage": "reserved"|"financing_preapproved"|"under_contract"|"renovation"|"leased"|"appraisal"|"clear_to_close"|"closed"|"managed","document_audience": "internal"|"investor"|"lender"|"crew","document_source": "crew"|"admin"|"agent"|"investor","document_type": "purchase_contract"|"estimated_closing_statement"|"closing_statement"|"appraisal"|"inspection"|"insurance"|"lease"|"entity_document"|"proof_of_funds"|"preapproval"|"w9"|"tax"|"owner_statement"|"other","entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","extraction_status": "not_started"|"queued"|"extracted"|"failed"|"skipped","file_scan_result": "clean"|"infected"|"error","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","milestone_party": "investor"|"agent"|"company"|"crew"|"lender"|"title_company"|"property_manager","milestone_status": "pending"|"current"|"done"|"skipped","org_role": "admin"|"agent"|"crew"|"investor","photo_phase": "before"|"during"|"after","property_system": "roof"|"hvac"|"water_heater"|"electrical"|"plumbing"|"appliances"|"other","recovery_method": "recovery_code"|"admin_phone","request_reject_reason": "incomplete"|"wrong_document"|"illegible"|"expired"|"prohibited_content"|"other","request_status": "open"|"submitted"|"approved"|"rejected","scan_status": "pending"|"clean"|"infected"|"rejected","scope_status": "planned"|"in_progress"|"done"
+            "assignment_role": "agent"|"crew","deal_stage": "reserved"|"financing_preapproved"|"under_contract"|"renovation"|"leased"|"appraisal"|"clear_to_close"|"closed"|"managed","document_audience": "internal"|"investor"|"lender"|"crew","document_source": "crew"|"admin"|"agent"|"investor","document_type": "purchase_contract"|"estimated_closing_statement"|"closing_statement"|"appraisal"|"inspection"|"insurance"|"lease"|"entity_document"|"proof_of_funds"|"preapproval"|"w9"|"tax"|"owner_statement"|"other","entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","extraction_doc_type": "alta_settlement"|"hud1"|"closing_disclosure"|"appraisal_1004_1007"|"urar_uad36"|"owner_statement"|"other","extraction_review_status": "pending"|"needs_review"|"approved"|"rejected"|"superseded","extraction_status": "not_started"|"queued"|"processing"|"extracted"|"failed"|"skipped","extraction_validation_status": "not_run"|"passed"|"failed","file_scan_result": "clean"|"infected"|"error","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","milestone_party": "investor"|"agent"|"company"|"crew"|"lender"|"title_company"|"property_manager","milestone_status": "pending"|"current"|"done"|"skipped","org_role": "admin"|"agent"|"crew"|"investor","photo_phase": "before"|"during"|"after","property_system": "roof"|"hvac"|"water_heater"|"electrical"|"plumbing"|"appliances"|"other","recovery_method": "recovery_code"|"admin_phone","request_reject_reason": "incomplete"|"wrong_document"|"illegible"|"expired"|"prohibited_content"|"other","request_status": "open"|"submitted"|"approved"|"rejected","scan_status": "pending"|"clean"|"infected"|"rejected","scope_status": "planned"|"in_progress"|"done"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -997,7 +1151,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "assignment_role": ["agent", "crew"],"deal_stage": ["reserved", "financing_preapproved", "under_contract", "renovation", "leased", "appraisal", "clear_to_close", "closed", "managed"],"document_audience": ["internal", "investor", "lender", "crew"],"document_source": ["crew", "admin", "agent", "investor"],"document_type": ["purchase_contract", "estimated_closing_statement", "closing_statement", "appraisal", "inspection", "insurance", "lease", "entity_document", "proof_of_funds", "preapproval", "w9", "tax", "owner_statement", "other"],"entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"extraction_status": ["not_started", "queued", "extracted", "failed", "skipped"],"file_scan_result": ["clean", "infected", "error"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"milestone_party": ["investor", "agent", "company", "crew", "lender", "title_company", "property_manager"],"milestone_status": ["pending", "current", "done", "skipped"],"org_role": ["admin", "agent", "crew", "investor"],"photo_phase": ["before", "during", "after"],"property_system": ["roof", "hvac", "water_heater", "electrical", "plumbing", "appliances", "other"],"recovery_method": ["recovery_code", "admin_phone"],"request_reject_reason": ["incomplete", "wrong_document", "illegible", "expired", "prohibited_content", "other"],"request_status": ["open", "submitted", "approved", "rejected"],"scan_status": ["pending", "clean", "infected", "rejected"],"scope_status": ["planned", "in_progress", "done"]
+            "assignment_role": ["agent", "crew"],"deal_stage": ["reserved", "financing_preapproved", "under_contract", "renovation", "leased", "appraisal", "clear_to_close", "closed", "managed"],"document_audience": ["internal", "investor", "lender", "crew"],"document_source": ["crew", "admin", "agent", "investor"],"document_type": ["purchase_contract", "estimated_closing_statement", "closing_statement", "appraisal", "inspection", "insurance", "lease", "entity_document", "proof_of_funds", "preapproval", "w9", "tax", "owner_statement", "other"],"entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"extraction_doc_type": ["alta_settlement", "hud1", "closing_disclosure", "appraisal_1004_1007", "urar_uad36", "owner_statement", "other"],"extraction_review_status": ["pending", "needs_review", "approved", "rejected", "superseded"],"extraction_status": ["not_started", "queued", "processing", "extracted", "failed", "skipped"],"extraction_validation_status": ["not_run", "passed", "failed"],"file_scan_result": ["clean", "infected", "error"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"milestone_party": ["investor", "agent", "company", "crew", "lender", "title_company", "property_manager"],"milestone_status": ["pending", "current", "done", "skipped"],"org_role": ["admin", "agent", "crew", "investor"],"photo_phase": ["before", "during", "after"],"property_system": ["roof", "hvac", "water_heater", "electrical", "plumbing", "appliances", "other"],"recovery_method": ["recovery_code", "admin_phone"],"request_reject_reason": ["incomplete", "wrong_document", "illegible", "expired", "prohibited_content", "other"],"request_status": ["open", "submitted", "approved", "rejected"],"scan_status": ["pending", "clean", "infected", "rejected"],"scope_status": ["planned", "in_progress", "done"]
           }
         }
 } as const

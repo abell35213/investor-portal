@@ -17,6 +17,9 @@ import { canSeeRenovation } from "@/lib/server/renovation";
 
 import { MoveStageForm } from "./move-stage-form";
 
+/** Upload forms on this page start AI extraction in after(); server actions take the page's limit. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Deal room · Investor Portal" };
 
 /**

@@ -179,3 +179,65 @@ describe("crew screens hold no money", () => {
     for (const s of ["${photo.id}", "Mark done", "scope_item_checklist"]) expect(MONEY.test(s), s).toBe(false);
   });
 });
+
+/** Phase 5: AI code runs on the server only, and extraction data stays in admin code. */
+describe("AI extraction stays on the server and in admin code", () => {
+  const importsFrom = (source: string, prefix: string) => new RegExp(`from ["']@/lib/${prefix}`).test(source);
+
+  it("only server-only files import src/lib/ai", () => {
+    const offenders = files
+      .filter((f) => importsFrom(f.source, "ai/") && !/^import "server-only";/m.test(f.source))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("every file in src/lib/ai is server-only", () => {
+    const aiFiles = files.filter((f) => f.file.startsWith("src/lib/ai/"));
+    expect(aiFiles.length).toBeGreaterThan(8);
+    for (const { file, source } of aiFiles) expect(source, file).toMatch(/^import "server-only";/m);
+  });
+
+  it("no model ID is hard-coded outside the price table (models come from CLAUDE_MODEL_*)", () => {
+    const offenders = files
+      .filter((f) => f.file !== "src/lib/ai/pricing.ts" && /["'`]claude-(opus|sonnet|haiku|fable|mythos)-/.test(f.source))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("extraction modules are imported only by admin code, the upload action and the cron route", () => {
+    const allowed = new Set(["src/app/(app)/documents/actions.ts", "src/app/api/cron/extract-documents/route.ts", "src/lib/server/extraction-jobs.ts"]);
+    const offenders = files
+      .filter((f) => /from ["']@\/lib\/server\/(extractions|extraction-jobs)["']/.test(f.source))
+      .filter((f) => !f.file.startsWith(ADMIN_AREA) && !allowed.has(f.file))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the service role is used by the job runner only, not by the AI code or the review module", () => {
+    const offenders = files
+      .filter((f) => f.file.startsWith("src/lib/ai/") || f.file === "src/lib/server/extractions.ts" || f.file.startsWith(`${ADMIN_AREA}extractions/`))
+      .filter((f) => /supabase\/admin["']/.test(f.source))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+    expect(files.find((f) => f.file === "src/lib/server/extraction-jobs.ts")?.source).toMatch(/supabase\/admin["']/);
+  });
+
+  it("the review module checks the admin role in every export", () => {
+    const source = files.find((f) => f.file === "src/lib/server/extractions.ts")!.source;
+    const exported = [...source.matchAll(/export async function (\w+)\([^)]*\)[^{]*\{([\s\S]*?)\n\}/g)];
+    expect(exported.length).toBeGreaterThan(5);
+    for (const [, name, body] of exported) {
+      expect(body, `${name} must call requireRole("admin") first`).toMatch(/^\s*(const \w+ = )?await requireRole\("admin"\);/);
+    }
+  });
+
+  it("no investor, agent or crew code reads extractions or AI usage", () => {
+    const outside = files.filter(
+      (f) => !f.file.startsWith(ADMIN_AREA) && !["src/lib/server/extractions.ts", "src/lib/server/extraction-jobs.ts", GENERATED_TYPES].includes(f.file),
+    );
+    const offenders = outside
+      .filter((f) => /from\(\s*["'](document_extractions|extraction_validations|ai_usage)["']\s*\)|extraction_validations\(/.test(f.source))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+});

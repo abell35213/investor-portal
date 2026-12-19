@@ -60,3 +60,22 @@ Seed staging with `npm run seed:users -- --target staging`, with staging's URL a
 Sessions end after 30 minutes idle or 12 hours. The app enforces both limits. On hosted projects,
 Supabase's own session timebox and inactivity timeout (Auth settings) need the Pro plan; set them
 to 12h and 30m on staging as a second layer.
+
+## AI extraction (Phase 5)
+
+Clean closing statements, estimated closing statements and appraisals are read by the AI after
+the virus scan: `CLAUDE_MODEL_HAIKU` classifies the form and its pages, `CLAUDE_MODEL_SONNET`
+extracts the fields into a versioned schema (`src/lib/ai`). Other document types are never sent.
+Math checks run in the database; an admin reviews each extraction at `/admin/extractions`, and
+approval is refused while any check fails. Approved investor-document values become the deal's
+figures (`deal_financials`); internal statements only set the acquisition price.
+
+- Needs `ANTHROPIC_API_KEY`, `CLAUDE_MODEL_HAIKU` and `CLAUDE_MODEL_SONNET` on the server. Without
+  them, jobs fail with a code an admin can see, and can be run again.
+- The queue runs right after an upload and every 15 minutes from
+  `.github/workflows/extract-cron.yml` (set the repository variable `EXTRACTION_CRON_URL` and the
+  secret `CRON_SECRET`); `vercel.json` adds a daily backstop because Vercel Hobby allows only daily
+  crons.
+- Every call's model, tokens and cost go to `ai_usage`; the monthly total is on `/admin/extractions`.
+- `npm run eval:extract` measures field-level accuracy on `evals/` and fails below the saved
+  baseline; CI runs it when `src/lib/ai` changes. See [evals/README.md](evals/README.md).

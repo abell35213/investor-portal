@@ -1,0 +1,63 @@
+{
+  "file": "synthetic-closing-disclosure.pdf",
+  "mime_type": "application/pdf",
+  "pages": 5,
+  "sections": [
+    {
+      "doc_type": "closing_disclosure",
+      "page_start": 1,
+      "page_end": 5,
+      "schema_version": "settlement.v1",
+      "fields": {
+        "contract_price": {
+          "value": 17500000,
+          "page": 3
+        },
+        "loan_amount": {
+          "value": 14000000,
+          "page": 1
+        },
+        "cash_to_close": {
+          "value": 3365025,
+          "page": 3
+        },
+        "total_closing_costs": {
+          "value": 615025,
+          "page": 2
+        },
+        "earnest_money_credit": {
+          "value": 500000,
+          "page": 3
+        },
+        "seller_credits": {
+          "value": 250000,
+          "page": 3
+        },
+        "prorations": null,
+        "closing_date": {
+          "value": "2027-03-01",
+          "page": 1
+        },
+        "lender": {
+          "value": "Sample Mortgage Co.",
+          "page": 1
+        },
+        "title_company": {
+          "value": "Example Title Company",
+          "page": 1
+        },
+        "buyer_total_debits": {
+          "value": 18115025,
+          "page": 3
+        },
+        "buyer_total_credits": {
+          "value": 14750000,
+          "page": 3
+        },
+        "seller_total_debits": null,
+        "seller_total_credits": null
+      }
+    }
+  ],
+  "flags": []
+}

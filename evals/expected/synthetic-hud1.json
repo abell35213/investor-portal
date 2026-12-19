@@ -1,0 +1,66 @@
+{
+  "file": "synthetic-hud1.pdf",
+  "mime_type": "application/pdf",
+  "pages": 3,
+  "sections": [
+    {
+      "doc_type": "hud1",
+      "page_start": 1,
+      "page_end": 3,
+      "schema_version": "settlement.v1",
+      "fields": {
+        "contract_price": {
+          "value": 13900000,
+          "page": 1
+        },
+        "loan_amount": {
+          "value": 10425000,
+          "page": 1
+        },
+        "cash_to_close": {
+          "value": 3388900,
+          "page": 1
+        },
+        "total_closing_costs": {
+          "value": 436000,
+          "page": 2
+        },
+        "earnest_money_credit": {
+          "value": 300000,
+          "page": 1
+        },
+        "seller_credits": {
+          "value": 200000,
+          "page": 1
+        },
+        "prorations": {
+          "value": -22100,
+          "page": 1
+        },
+        "closing_date": {
+          "value": "2027-01-28",
+          "page": 1
+        },
+        "lender": {
+          "value": "Sample Bank N.A.",
+          "page": 1
+        },
+        "title_company": {
+          "value": "Example Settlement Services",
+          "page": 1
+        },
+        "buyer_total_debits": {
+          "value": 14336000,
+          "page": 1
+        },
+        "buyer_total_credits": {
+          "value": 10947100,
+          "page": 1
+        },
+        "seller_total_debits": null,
+        "seller_total_credits": null
+      }
+    }
+  ],
+  "flags": []
+}

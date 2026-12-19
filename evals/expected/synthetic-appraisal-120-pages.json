@@ -1,0 +1,41 @@
+{
+  "file": "synthetic-appraisal-120-pages.pdf",
+  "mime_type": "application/pdf",
+  "pages": 120,
+  "sections": [
+    {
+      "doc_type": "appraisal_1004_1007",
+      "page_start": 1,
+      "page_end": 120,
+      "schema_version": "appraisal.v1",
+      "rent_schedule_detected": true,
+      "fields": {
+        "appraised_value": {
+          "value": 15500000,
+          "page": 3
+        },
+        "effective_date": {
+          "value": "2026-10-15",
+          "page": 3
+        },
+        "report_date": {
+          "value": "2026-10-20",
+          "page": 6
+        },
+        "appraiser_name": {
+          "value": "Casey Example",
+          "page": 6
+        },
+        "market_rent": {
+          "value": 137500,
+          "page": 120
+        },
+        "comparable_count": {
+          "value": 5,
+          "page": 2
+        }
+      }
+    }
+  ],
+  "flags": []
+}

@@ -25,6 +25,9 @@ import {
   MilestoneForm,
 } from "./deal-admin-forms";
 
+/** Upload forms on this page start AI extraction in after(); server actions take the page's limit. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Deal · Admin" };
 
 async function ManageDeal({ params }: { params: PageProps<"/admin/deals/[id]">["params"] }) {

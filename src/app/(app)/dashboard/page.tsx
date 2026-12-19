@@ -20,6 +20,9 @@ import { createClient } from "@/lib/supabase/server";
 import { OnboardingChecklist } from "./onboarding-checklist";
 import { RequestMemberForm } from "./request-member-form";
 
+/** Upload forms on this page start AI extraction in after(); server actions take the page's limit. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Dashboard · Investor Portal" };
 
 async function Investments() {
