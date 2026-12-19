@@ -1,0 +1,37 @@
+name: Extraction queue
+
+# Runs queued AI extractions every 15 minutes. Vercel's Hobby plan refuses deployments with
+# cron jobs more frequent than daily, so the 15-minute schedule lives here; vercel.json keeps a
+# daily backstop. On Vercel Pro, a `*/15 * * * *` Vercel cron can replace this workflow.
+#
+# Needs the repository variable EXTRACTION_CRON_URL (https://<app>/api/cron/extract-documents)
+# and the secret CRON_SECRET (the same value as in Vercel). Without them it does nothing.
+# GitHub may start scheduled runs a few minutes late.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: extraction-queue
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Call the extraction job
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Run queued extractions
+        env:
+          URL: ${{ vars.EXTRACTION_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Set the EXTRACTION_CRON_URL variable and the CRON_SECRET secret to run the extraction queue."
+            exit 0
+          fi
+          curl -sS --fail-with-body --max-time 330 -H "Authorization: Bearer $CRON_SECRET" "$URL"

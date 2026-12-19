@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { aiModels } from "@/lib/ai/config";
-import { AiError, errorCode, errorMessage, isRetryable } from "@/lib/ai/errors";
+import { AiError, errorCode, isRetryable } from "@/lib/ai/errors";
+import { errorMessage } from "@/lib/extractions/messages";
 
 describe("AI error codes", () => {
   it("maps errors to codes, never messages", () => {

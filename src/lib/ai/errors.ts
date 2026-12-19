@@ -1,6 +1,6 @@
 import "server-only";
 
-import { APIConnectionError, APIError, AnthropicError } from "@anthropic-ai/sdk";
+import { APIConnectionError, APIError, AnthropicError, CredentialsError } from "@anthropic-ai/sdk";
 import { EncryptedPDFError } from "pdf-lib";
 
 /**
@@ -9,6 +9,7 @@ import { EncryptedPDFError } from "pdf-lib";
  */
 export const AI_ERROR_CODES = [
   "model_not_configured",
+  "api_key_missing",
   "encrypted_pdf",
   "unreadable_pdf",
   "unsupported_file",
@@ -46,6 +47,7 @@ export function errorCode(error: unknown): AiErrorCode {
     return error.constructor.name === "APIConnectionTimeoutError" ? "api_timeout" : "api_connection";
   }
   if (error instanceof APIError && typeof error.status === "number") return `api_${error.status}`;
+  if (error instanceof CredentialsError) return "api_key_missing";
   if (error instanceof AnthropicError) return "schema_invalid";
   return "internal_error";
 }
@@ -57,24 +59,4 @@ export function isRetryable(code: AiErrorCode): boolean {
   if (!m) return false;
   const status = Number(m[1]);
   return status === 408 || status === 409 || status === 429 || status >= 500;
-}
-
-/** What an admin reads on the review list. */
-export const ERROR_MESSAGE: Partial<Record<string, string>> = {
-  encrypted_pdf: "This PDF is password-protected. Upload an unlocked copy.",
-  unreadable_pdf: "This PDF couldn't be read. Try exporting it again.",
-  unsupported_file: "Only PDF, JPEG and PNG files can be read.",
-  file_missing: "The stored file couldn't be found.",
-  refusal: "The model declined to read this document. Enter the figures by hand.",
-  max_tokens: "The answer was cut off. Run the extraction again.",
-  schema_invalid: "The model's answer didn't match the schema. Run the extraction again.",
-  max_attempts: "Three attempts failed. Run the extraction again later.",
-  model_not_configured: "The AI models aren't configured on the server.",
-  no_extractable_section: "No closing statement or appraisal pages were found.",
-};
-
-export function errorMessage(code: string | null): string | null {
-  if (!code) return null;
-  if (code.startsWith("api_")) return "The AI service didn't answer. It will be tried again.";
-  return ERROR_MESSAGE[code] ?? "The extraction failed. Run it again.";
 }

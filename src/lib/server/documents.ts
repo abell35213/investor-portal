@@ -344,7 +344,7 @@ export async function purgeProhibitedDocument(user: CurrentUser, documentId: str
  * internal only for admins), and the storage read policy, because the link is signed with
  * the user's own session. Every link handed out is written to audit_log.
  */
-export async function createDownloadLink(user: CurrentUser, documentId: string): Promise<string | null> {
+export async function createDownloadLink(user: CurrentUser, documentId: string, opts: { inline?: boolean } = {}): Promise<string | null> {
   const supabase = await createClient();
   const { data: doc } = await supabase
     .from("documents")
@@ -356,7 +356,8 @@ export async function createDownloadLink(user: CurrentUser, documentId: string):
 
   const { data: signed, error } = await supabase.storage
     .from(decision.bucket)
-    .createSignedUrl(decision.path, SIGNED_URL_TTL_SECONDS, { download: doc.file_name });
+    // Inline (the admin review screen shows the PDF beside the fields) or as a download.
+    .createSignedUrl(decision.path, SIGNED_URL_TTL_SECONDS, opts.inline ? {} : { download: doc.file_name });
   if (error || !signed?.signedUrl) return null;
 
   await logAudit({
@@ -366,7 +367,7 @@ export async function createDownloadLink(user: CurrentUser, documentId: string):
     entity: "documents",
     entityId: doc.id,
     aal: user.aal,
-    after: { doc_type: doc.doc_type, version: doc.version, expires_in: SIGNED_URL_TTL_SECONDS },
+    after: { doc_type: doc.doc_type, version: doc.version, expires_in: SIGNED_URL_TTL_SECONDS, inline: opts.inline === true },
   });
   return signed.signedUrl;
 }

@@ -8,6 +8,7 @@ const LINKS: Record<OrgRole, { href: string; label: string }[]> = {
     { href: "/admin", label: "Overview" },
     { href: "/admin/deals", label: "Pipeline" },
     { href: "/admin/requests", label: "Requests" },
+    { href: "/admin/extractions", label: "Extractions" },
     { href: "/admin/properties", label: "Properties" },
     { href: "/admin/users", label: "Users" },
     { href: "/admin/entities", label: "Entities" },
