@@ -90,6 +90,12 @@ async function Review({ params }: { params: PageProps<"/admin/extractions/[id]">
           the name only, if it belongs there.
         </Alert>
       )}
+      {x.status === "approved" && (
+        <Alert variant="success">
+          Approved{x.reviewed_at ? ` ${formatDate(x.reviewed_at)}` : ""}.
+          {doc?.audience === "investor" && doc.doc_type !== "estimated_closing_statement" ? " These values are now the deal's figures." : ""}
+        </Alert>
+      )}
       {x.status === "rejected" && x.reject_reason && <Alert>Rejected: {x.reject_reason}</Alert>}
 
       <ReviewWorkspace

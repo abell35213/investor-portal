@@ -312,9 +312,10 @@ select tests.record('ee000000-0000-4000-8000-000000000008', 'dc000000-0000-4000-
 create function tests.extraction_counts(p_label text, p_user uuid, p_expected integer) returns setof text
 language plpgsql as $$
 begin
-  return next is(tests.count_as(p_user, 'select id from public.document_extractions'), p_expected,
+  -- Fixture rows only, so rows left by other runs on a shared local database don't count.
+  return next is(tests.count_as(p_user, $q$select id from public.document_extractions where id::text like 'ee000000-%'$q$), p_expected,
                  p_label || ': extractions visible');
-  return next is(tests.count_as(p_user, 'select id from public.extraction_validations') > 0, p_expected > 0,
+  return next is(tests.count_as(p_user, $q$select id from public.extraction_validations where extraction_id::text like 'ee000000-%'$q$) > 0, p_expected > 0,
                  p_label || ': check results visible only with extractions');
 end $$;
 grant execute on all functions in schema tests to authenticated;

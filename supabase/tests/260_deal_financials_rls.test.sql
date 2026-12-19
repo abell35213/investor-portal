@@ -313,7 +313,9 @@ select is(public.approve_extraction('ee000000-0000-4000-8000-000000000001'), 'ap
 select is(public.approve_extraction('ee000000-0000-4000-8000-000000000006'), 'approved', 'fixture: D_B HUD-1 approved');
 select tests.logout();
 
-select is(tests.count_as('a0000000-0000-4000-8000-00000000000a', 'select deal_id from public.deal_financials'), 2, 'admin sees both deals');
+select is(tests.count_as('a0000000-0000-4000-8000-00000000000a',
+  $$select deal_id from public.deal_financials where deal_id in ('d0000000-0000-4000-8000-00000000000a', 'd0000000-0000-4000-8000-00000000000b')$$),
+  2, 'admin sees both fixture deals');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000d', 'select deal_id from public.deal_financials'), 1, 'owner A sees one deal');
 select is(tests.count_as('a0000000-0000-4000-8000-00000000000d',
   $$select deal_id from public.deal_financials where deal_id = 'd0000000-0000-4000-8000-00000000000a'$$), 1, 'owner A sees their own deal');

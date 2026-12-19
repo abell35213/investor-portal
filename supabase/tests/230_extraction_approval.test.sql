@@ -327,7 +327,8 @@ grant execute on all functions in schema tests to authenticated;
 select is(tests.approve_as('a0000000-0000-4000-8000-00000000000a', 'ee000000-0000-4000-8000-000000000002'), 'checks_failed',
   'approve refuses an extraction with a failed check');
 select is(tests.status_of('ee000000-0000-4000-8000-000000000002'), 'needs_review/failed', 'it stays waiting for review');
-select is((select count(*)::int from public.deal_financials), 0, 'nothing reached deal_financials');
+select is((select count(*)::int from public.deal_financials
+            where deal_id in ('d0000000-0000-4000-8000-00000000000a', 'd0000000-0000-4000-8000-00000000000b')), 0, 'nothing reached deal_financials');
 
 select tests.login_service_role();
 select throws_ok($$update public.document_extractions set status = 'approved' where id = 'ee000000-0000-4000-8000-000000000002'$$,

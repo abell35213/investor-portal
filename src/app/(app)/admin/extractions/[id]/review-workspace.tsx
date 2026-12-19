@@ -96,7 +96,7 @@ export function ReviewWorkspace({
             <CardTitle id="checks-title">Checks</CardTitle>
             <CardDescription>
               {failedCount > 0
-                ? `${failedCount} check${failedCount === 1 ? "" : "s"} fail. Correct the highlighted fields, then save to check again.`
+                ? `${failedCount === 1 ? "1 check fails" : `${failedCount} checks fail`}. Correct the highlighted fields, then save to check again.`
                 : "Every check passes."}
             </CardDescription>
           </CardHeader>
