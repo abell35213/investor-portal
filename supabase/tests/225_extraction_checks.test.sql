@@ -414,6 +414,24 @@ select is((select count(*)::int from public.document_extractions
             where document_id = 'dc000000-0000-4000-8000-000000000012' and status = 'needs_review'), 1,
   'one extraction per document waits for review');
 
+-- Two sections of one file, recorded in the same run, both stay for review; the next run
+-- supersedes both.
+select tests.login_service_role();
+select public.record_extraction('dc000000-0000-4000-8000-000000000010', 'alta_settlement', 1, 2, 'settlement.v1', 'm', 'm',
+  tests.alta(), '[]', false, 'ee000000-0000-4000-8000-000000000050', 'f0000000-0000-4000-8000-000000000001');
+select public.record_extraction('dc000000-0000-4000-8000-000000000010', 'hud1', 3, 5, 'settlement.v1', 'm', 'm',
+  tests.hud1(), '[]', false, 'ee000000-0000-4000-8000-000000000051', 'f0000000-0000-4000-8000-000000000001');
+select tests.logout();
+select is(tests.status_of('ee000000-0000-4000-8000-000000000050')::text || ' + ' || tests.status_of('ee000000-0000-4000-8000-000000000051'),
+  'needs_review/passed + needs_review/failed', 'both sections of one run wait for review');
+select is(tests.status_of('ee000000-0000-4000-8000-000000000001'), 'superseded/passed', 'the earlier run of that document is superseded');
+select tests.login_service_role();
+select public.record_extraction('dc000000-0000-4000-8000-000000000010', 'alta_settlement', 1, 2, 'settlement.v1', 'm', 'm',
+  tests.alta(), '[]', false, 'ee000000-0000-4000-8000-000000000052', 'f0000000-0000-4000-8000-000000000002');
+select tests.logout();
+select is(tests.status_of('ee000000-0000-4000-8000-000000000050') || ' + ' || tests.status_of('ee000000-0000-4000-8000-000000000051'),
+  'superseded/passed + superseded/failed', 'a later run supersedes every section of the earlier one');
+
 -- Shape checks on what the pipeline records
 select throws_ok($$select tests.record(null, 'dc000000-0000-4000-8000-000000000012', 'alta_settlement', tests.alta('{"bank_account": null}'))$$,
   '22023', 'unknown field bank_account', 'unknown fields are refused');

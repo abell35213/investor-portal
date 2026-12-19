@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { aiModels } from "@/lib/ai/config";
 import { createAiClient, type AiClient } from "@/lib/ai/client";
 import { AiError, errorCode, isRetryable } from "@/lib/ai/errors";
@@ -63,8 +65,11 @@ async function processJob(admin: Admin, job: Job, client: AiClient | undefined):
       { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: doc.mime_type },
       { client: client ?? createAiClient(), models: aiModels(), recordUsage: usageWriter(admin, doc.org_id, doc.id) },
     );
+    // One id per run: sections of the same file supersede only earlier runs, not each other.
+    const runId = randomUUID();
     for (const s of result.sections) {
       const { error } = await admin.rpc("record_extraction", {
+        p_run_id: runId,
         p_document_id: doc.id,
         p_doc_type_detected: s.docTypeDetected,
         p_page_start: s.pageStart,

@@ -346,6 +346,8 @@ create table public.document_extractions (
   -- What the admin approves: the model's values plus any corrections.
   fields jsonb not null check (jsonb_typeof(fields) = 'object'),
   rent_schedule_detected boolean not null default false,
+  -- The job run that produced it: sections of one run never supersede each other.
+  run_id uuid,
   -- [{kind: instruction_text | sensitive_number_removed | conflict, field?, pages?}]. Codes only.
   flags jsonb not null default '[]'::jsonb check (jsonb_typeof(flags) = 'array'),
   status public.extraction_review_status not null default 'pending',
@@ -404,6 +406,7 @@ begin
      or new.model_id is distinct from old.model_id
      or new.classifier_model_id is distinct from old.classifier_model_id
      or new.rent_schedule_detected is distinct from old.rent_schedule_detected
+     or new.run_id is distinct from old.run_id
      or new.created_at is distinct from old.created_at then
     raise exception 'that extraction column cannot be changed' using errcode = '42501';
   end if;
@@ -704,8 +707,9 @@ revoke all on function private.require_extraction_admin(uuid) from public, anon,
 -- Pipeline functions: service role only.
 -------------------------------------------------------------------------------
 
--- Saves one extraction, supersedes earlier unreviewed ones of the same document and schema,
--- runs the checks and leaves it waiting for review. Returns its id.
+-- Saves one extraction, supersedes earlier unreviewed ones of the same document and schema
+-- from other runs (a file can hold two statements; one run records both), runs the checks and
+-- leaves it waiting for review. Returns its id.
 create function public.record_extraction(
   p_document_id uuid,
   p_doc_type_detected public.extraction_doc_type,
@@ -717,7 +721,8 @@ create function public.record_extraction(
   p_fields jsonb,
   p_flags jsonb,
   p_rent_schedule_detected boolean,
-  p_id uuid default null)
+  p_id uuid default null,
+  p_run_id uuid default null)
 returns uuid
 language plpgsql
 security definer
@@ -740,23 +745,24 @@ begin
      set status = 'superseded'
    where e.document_id = p_document_id
      and e.status in ('pending', 'needs_review')
-     and split_part(e.schema_version, '.', 1) = split_part(p_schema_version, '.', 1);
+     and split_part(e.schema_version, '.', 1) = split_part(p_schema_version, '.', 1)
+     and (p_run_id is null or e.run_id is distinct from p_run_id);
 
   insert into public.document_extractions (
     id, org_id, document_id, doc_type_detected, page_start, page_end, schema_version, model_id,
-    classifier_model_id, model_fields, fields, rent_schedule_detected, flags, status)
+    classifier_model_id, model_fields, fields, rent_schedule_detected, run_id, flags, status)
   values (
     new_id, doc.org_id, doc.id, p_doc_type_detected, p_page_start, p_page_end, p_schema_version, p_model_id,
-    p_classifier_model_id, p_fields, p_fields, coalesce(p_rent_schedule_detected, false), coalesce(p_flags, '[]'::jsonb),
+    p_classifier_model_id, p_fields, p_fields, coalesce(p_rent_schedule_detected, false), p_run_id, coalesce(p_flags, '[]'::jsonb),
     'pending');
   perform private.run_extraction_checks(new_id);
   update public.document_extractions set status = 'needs_review' where id = new_id;
   return new_id;
 end;
 $$;
-revoke all on function public.record_extraction(uuid, public.extraction_doc_type, integer, integer, text, text, text, jsonb, jsonb, boolean, uuid)
+revoke all on function public.record_extraction(uuid, public.extraction_doc_type, integer, integer, text, text, text, jsonb, jsonb, boolean, uuid, uuid)
   from public, anon, authenticated;
-grant execute on function public.record_extraction(uuid, public.extraction_doc_type, integer, integer, text, text, text, jsonb, jsonb, boolean, uuid)
+grant execute on function public.record_extraction(uuid, public.extraction_doc_type, integer, integer, text, text, text, jsonb, jsonb, boolean, uuid, uuid)
   to service_role;
 
 -- Claims up to p_limit queued documents (or just p_document_id) in one UPDATE ... RETURNING.
