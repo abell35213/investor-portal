@@ -108,3 +108,74 @@ describe("internal deal data stays in admin code", () => {
     expect(INTERNAL.test("contract_price_cents")).toBe(false);
   });
 });
+
+/** Any spelling of the planned renovation cost (Phase 4: admin only). */
+export const PLANNED_COST = /planned[-_ ]?cost|plannedCost|admin_scope_item_costs/i;
+const SCOPE_COST_MODULE = "src/lib/server/scope-costs.ts";
+
+describe("planned renovation costs stay in admin code", () => {
+  it("only admin routes, the scope-cost module and the generated types name the planned cost", () => {
+    const allowed = (file: string) => file.startsWith(ADMIN_AREA) || file === SCOPE_COST_MODULE || file === GENERATED_TYPES;
+    const offenders = files.filter((f) => !allowed(f.file) && PLANNED_COST.test(f.source)).map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the scope-cost module is server-only and checks the admin role in every export", () => {
+    const source = files.find((f) => f.file === SCOPE_COST_MODULE)?.source;
+    expect(source, `${SCOPE_COST_MODULE} exists`).toBeDefined();
+    expect(source).toMatch(/^import "server-only";/m);
+    const exported = [...source!.matchAll(/export async function (\w+)\([^)]*\)[^{]*\{([\s\S]*?)\n\}/g)];
+    expect(exported.length).toBeGreaterThan(0);
+    for (const [, name, body] of exported) {
+      expect(body, `${name} must call requireRole("admin") first`).toMatch(/^\s*(const \w+ = )?await requireRole\("admin"\);/);
+    }
+  });
+
+  it("only admin code imports the scope-cost module", () => {
+    const offenders = files
+      .filter((f) => /from ["']@\/lib\/server\/scope-costs["']/.test(f.source) && !f.file.startsWith(ADMIN_AREA))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("scope is read through the checklist view outside admin code", () => {
+    const offenders = files
+      .filter((f) => !f.file.startsWith(ADMIN_AREA) && f.file !== GENERATED_TYPES && /from\(\s*["']scope_items["']\s*\)\s*\.select/.test(f.source))
+      .map((f) => f.file);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the pattern catches every spelling it is meant to", () => {
+    for (const s of ["planned_cost_cents", "plannedCost", "planned-cost", "admin_scope_item_costs"]) expect(PLANNED_COST.test(s), s).toBe(true);
+  });
+});
+
+/** Money words that must never appear in crew screens (docs/SPEC.md: no money anywhere in crew screens). */
+export const MONEY = /cents|price|\bcosts?\b|formatCents|money|budget|margin|\$\s?\d|deals\/money|scope-costs|\bdeals\b\s*["'`]?\s*\)/i;
+const CREW_AREAS = ["src/app/(app)/crew/", "src/components/crew/", "src/lib/crew/"];
+
+describe("crew screens hold no money", () => {
+  const crewFiles = files.filter((f) => CREW_AREAS.some((a) => f.file.startsWith(a)));
+
+  it("the crew app exists", () => {
+    expect(crewFiles.length).toBeGreaterThan(3);
+  });
+
+  it("no crew file names money, prices, costs or the deals table", () => {
+    const offenders = crewFiles.filter((f) => MONEY.test(f.source)).map((f) => `${f.file}: ${f.source.match(MONEY)?.[0]}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("crew read properties through crew_properties and scope through the checklist", () => {
+    for (const { file, source } of crewFiles) {
+      expect(source, file).not.toMatch(/from\(\s*["'](deals|deal_internal|documents|scope_items|property_systems)["']\s*\)/);
+    }
+  });
+
+  it("the pattern catches what it is meant to", () => {
+    for (const s of ["contract_price_cents", "formatCents(", "planned cost", "$1,200", "from \"@/lib/deals/money\"", "from(\"deals\")"]) {
+      expect(MONEY.test(s), s).toBe(true);
+    }
+    for (const s of ["${photo.id}", "Mark done", "scope_item_checklist"]) expect(MONEY.test(s), s).toBe(false);
+  });
+});

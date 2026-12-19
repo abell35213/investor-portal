@@ -12,6 +12,7 @@ import { ENTITY_ROLE_LABEL, ENTITY_TYPE_LABEL } from "@/lib/auth/roles";
 import { needsUpload } from "@/lib/documents/types";
 import { checklistProgress, onboardingChecklist } from "@/lib/onboarding/checklist";
 import { listVisibleDeals } from "@/lib/server/deals";
+import { coverPhotosFor } from "@/lib/server/renovation";
 import { listRequestsForEntities } from "@/lib/server/document-requests";
 import { listEntityDocuments } from "@/lib/server/documents";
 import { createClient } from "@/lib/supabase/server";
@@ -35,6 +36,8 @@ async function Investments() {
     .eq("status", "pending_approval");
   // RLS: only deals of the user's own entities come back.
   const deals = await listVisibleDeals();
+  // Cover photos, where the user may see them (RLS: viewers and other entities get none).
+  const covers = await coverPhotosFor(deals.map((d) => d.property_id));
   const now = new Date();
   // RLS: requests of the user's entities; documents only when investor-audience, visible and clean.
   const entityIds = (entities ?? []).map((e) => e.id);
@@ -102,7 +105,7 @@ async function Investments() {
             {entityDeals.length > 0 ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 {entityDeals.map((deal) => (
-                  <DealCard key={deal.id} deal={deal} href={`/deals/${deal.id}`} audience="investor" now={now} />
+                  <DealCard key={deal.id} deal={deal} href={`/deals/${deal.id}`} audience="investor" now={now} cover={covers.get(deal.property_id) ?? null} />
                 ))}
               </div>
             ) : (

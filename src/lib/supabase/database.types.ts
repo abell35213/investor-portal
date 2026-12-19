@@ -317,14 +317,14 @@ isOneToOne: false
                   ]
                 },"file_scans": {
                   Row: {
-                    "document_id": string | null,"id": string,"org_id": string,"result": Database["public"]['Enums']["file_scan_result"],"scanned_at": string,"scanner": string,"sha256": string | null,"signature": string | null,"size_bytes": number | null
+                    "document_id": string | null,"id": string,"org_id": string,"photo_id": string | null,"result": Database["public"]['Enums']["file_scan_result"],"scanned_at": string,"scanner": string,"sha256": string | null,"signature": string | null,"size_bytes": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "document_id"?: string | null,"id"?: string,"org_id": string,"result": Database["public"]['Enums']["file_scan_result"],"scanned_at"?: string,"scanner": string,"sha256"?: string | null,"signature"?: string | null,"size_bytes"?: number | null
+                    "document_id"?: string | null,"id"?: string,"org_id": string,"photo_id"?: string | null,"result": Database["public"]['Enums']["file_scan_result"],"scanned_at"?: string,"scanner": string,"sha256"?: string | null,"signature"?: string | null,"size_bytes"?: number | null
                   }
                   Update: {
-                    "document_id"?: string | null,"id"?: string,"org_id"?: string,"result"?: Database["public"]['Enums']["file_scan_result"],"scanned_at"?: string,"scanner"?: string,"sha256"?: string | null,"signature"?: string | null,"size_bytes"?: number | null
+                    "document_id"?: string | null,"id"?: string,"org_id"?: string,"photo_id"?: string | null,"result"?: Database["public"]['Enums']["file_scan_result"],"scanned_at"?: string,"scanner"?: string,"sha256"?: string | null,"signature"?: string | null,"size_bytes"?: number | null
                   }
                   Relationships: [
                     {
@@ -339,6 +339,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "file_scans_photo_fkey"
+      columns: ["photo_id","org_id"]
+isOneToOne: false
+      referencedRelation: "photos"
+      referencedColumns: ["id","org_id"]
     }
                   ]
                 },"investing_entities": {
@@ -549,6 +555,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"photos": {
+                  Row: {
+                    "ai_confidence": number | null,"ai_room": string | null,"alt_text": string,"captured_at": string | null,"created_at": string,"height": number | null,"id": string,"is_cover": boolean,"org_id": string,"pair_id": string | null,"phase": Database["public"]['Enums']["photo_phase"],"property_id": string,"quarantine_path": string | null,"room": string | null,"scan_status": Database["public"]['Enums']["scan_status"],"scanned_at": string | null,"scope_item_id": string | null,"sha256": string | null,"size_bytes": number | null,"source": string,"storage_path": string | null,"thumb_path": string | null,"updated_at": string,"uploaded_by": string | null,"width": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_confidence"?: number | null,"ai_room"?: string | null,"alt_text": string,"captured_at"?: string | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_cover"?: boolean,"org_id": string,"pair_id"?: string | null,"phase": Database["public"]['Enums']["photo_phase"],"property_id": string,"quarantine_path"?: string | null,"room"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"scope_item_id"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"source": string,"storage_path"?: string | null,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"width"?: number | null
+                  }
+                  Update: {
+                    "ai_confidence"?: number | null,"ai_room"?: string | null,"alt_text"?: string,"captured_at"?: string | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_cover"?: boolean,"org_id"?: string,"pair_id"?: string | null,"phase"?: Database["public"]['Enums']["photo_phase"],"property_id"?: string,"quarantine_path"?: string | null,"room"?: string | null,"scan_status"?: Database["public"]['Enums']["scan_status"],"scanned_at"?: string | null,"scope_item_id"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"source"?: string,"storage_path"?: string | null,"thumb_path"?: string | null,"updated_at"?: string,"uploaded_by"?: string | null,"width"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "photos_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "photos_property_id_org_id_fkey"
+      columns: ["property_id","org_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "photos_scope_item_id_property_id_fkey"
+      columns: ["scope_item_id","property_id"]
+isOneToOne: false
+      referencedRelation: "scope_item_checklist"
+      referencedColumns: ["id","property_id"]
+    },{
+      foreignKeyName: "photos_scope_item_id_property_id_fkey"
+      columns: ["scope_item_id","property_id"]
+isOneToOne: false
+      referencedRelation: "scope_items"
+      referencedColumns: ["id","property_id"]
+    },{
+      foreignKeyName: "photos_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"deactivated_at": string | null,"email": string,"full_name": string,"id": string,"last_mfa_at": string | null,"org_id": string,"phone": string | null,"role": Database["public"]['Enums']["org_role"],"updated_at": string
@@ -595,6 +645,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"property_systems": {
+                  Row: {
+                    "created_at": string,"id": string,"install_year": number | null,"make_model": string | null,"notes": string | null,"org_id": string,"property_id": string,"system": Database["public"]['Enums']["property_system"],"updated_at": string,"updated_by": string | null,"warranty_doc_id": string | null,"warranty_expires_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"install_year"?: number | null,"make_model"?: string | null,"notes"?: string | null,"org_id": string,"property_id": string,"system": Database["public"]['Enums']["property_system"],"updated_at"?: string,"updated_by"?: string | null,"warranty_doc_id"?: string | null,"warranty_expires_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"install_year"?: number | null,"make_model"?: string | null,"notes"?: string | null,"org_id"?: string,"property_id"?: string,"system"?: Database["public"]['Enums']["property_system"],"updated_at"?: string,"updated_by"?: string | null,"warranty_doc_id"?: string | null,"warranty_expires_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "property_systems_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "property_systems_property_id_org_id_fkey"
+      columns: ["property_id","org_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "property_systems_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "property_systems_warranty_doc_id_org_id_fkey"
+      columns: ["warranty_doc_id","org_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"recovery_events": {
                   Row: {
                     "created_at": string,"id": string,"method": Database["public"]['Enums']["recovery_method"],"note": string | null,"org_id": string,"user_id": string,"verified_by": string | null
@@ -618,6 +706,50 @@ isOneToOne: false
       columns: ["verified_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scope_items": {
+                  Row: {
+                    "category": string,"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string | null,"deal_id": string,"description": string,"id": string,"org_id": string,"planned_cost_cents": number | null,"property_id": string,"room": string,"sort_order": number,"status": Database["public"]['Enums']["scope_status"],"updated_at": string,"warranty_months": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"deal_id": string,"description": string,"id"?: string,"org_id": string,"planned_cost_cents"?: number | null,"property_id": string,"room": string,"sort_order"?: number,"status"?: Database["public"]['Enums']["scope_status"],"updated_at"?: string,"warranty_months"?: number | null
+                  }
+                  Update: {
+                    "category"?: string,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"deal_id"?: string,"description"?: string,"id"?: string,"org_id"?: string,"planned_cost_cents"?: number | null,"property_id"?: string,"room"?: string,"sort_order"?: number,"status"?: Database["public"]['Enums']["scope_status"],"updated_at"?: string,"warranty_months"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scope_items_completed_by_fkey"
+      columns: ["completed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scope_items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scope_items_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "scope_items_deal_id_property_id_fkey"
+      columns: ["deal_id","property_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","property_id"]
+    },{
+      foreignKeyName: "scope_items_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
                   ]
@@ -690,10 +822,47 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"scope_item_checklist": {
+                  Row: {
+                    "category": string,"completed_at": string | null,"deal_id": string,"description": string,"id": string,"org_id": string,"property_id": string,"room": string,"sort_order": number,"status": Database["public"]['Enums']["scope_status"],"updated_at": string,"warranty_months": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "category"?: string | null,"completed_at"?: string | null,"deal_id"?: string | null,"description"?: string | null,"id"?: string | null,"org_id"?: string | null,"property_id"?: string | null,"room"?: string | null,"sort_order"?: number | null,"status"?: Database["public"]['Enums']["scope_status"] | null,"updated_at"?: string | null,"warranty_months"?: number | null
+                         }
+                        Update: {
+                           "category"?: string | null,"completed_at"?: string | null,"deal_id"?: string | null,"description"?: string | null,"id"?: string | null,"org_id"?: string | null,"property_id"?: string | null,"room"?: string | null,"sort_order"?: number | null,"status"?: Database["public"]['Enums']["scope_status"] | null,"updated_at"?: string | null,"warranty_months"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "scope_items_deal_id_org_id_fkey"
+      columns: ["deal_id","org_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "scope_items_deal_id_property_id_fkey"
+      columns: ["deal_id","property_id"]
+isOneToOne: false
+      referencedRelation: "deals"
+      referencedColumns: ["id","property_id"]
+    },{
+      foreignKeyName: "scope_items_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
-            "deal_contacts":
+            "admin_scope_item_costs":
+{ Args: { "p_deal_id": string }; Returns: {
+              "planned_cost_cents": number,"scope_item_id": string
+            }[]
+                           },
+"deal_contacts":
 { Args: { "p_deal_id": string }; Returns: {
               "email": string,"full_name": string,"phone": string,"role": Database["public"]['Enums']["assignment_role"]
             }[]
@@ -708,7 +877,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "assignment_role": "agent"|"crew","deal_stage": "reserved"|"financing_preapproved"|"under_contract"|"renovation"|"leased"|"appraisal"|"clear_to_close"|"closed"|"managed","document_audience": "internal"|"investor"|"lender"|"crew","document_source": "crew"|"admin"|"agent"|"investor","document_type": "purchase_contract"|"estimated_closing_statement"|"closing_statement"|"appraisal"|"inspection"|"insurance"|"lease"|"entity_document"|"proof_of_funds"|"preapproval"|"w9"|"tax"|"owner_statement"|"other","entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","extraction_status": "not_started"|"queued"|"extracted"|"failed"|"skipped","file_scan_result": "clean"|"infected"|"error","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","milestone_party": "investor"|"agent"|"company"|"crew"|"lender"|"title_company"|"property_manager","milestone_status": "pending"|"current"|"done"|"skipped","org_role": "admin"|"agent"|"crew"|"investor","recovery_method": "recovery_code"|"admin_phone","request_reject_reason": "incomplete"|"wrong_document"|"illegible"|"expired"|"prohibited_content"|"other","request_status": "open"|"submitted"|"approved"|"rejected","scan_status": "pending"|"clean"|"infected"|"rejected"
+            "assignment_role": "agent"|"crew","deal_stage": "reserved"|"financing_preapproved"|"under_contract"|"renovation"|"leased"|"appraisal"|"clear_to_close"|"closed"|"managed","document_audience": "internal"|"investor"|"lender"|"crew","document_source": "crew"|"admin"|"agent"|"investor","document_type": "purchase_contract"|"estimated_closing_statement"|"closing_statement"|"appraisal"|"inspection"|"insurance"|"lease"|"entity_document"|"proof_of_funds"|"preapproval"|"w9"|"tax"|"owner_statement"|"other","entity_role": "owner"|"co_owner"|"viewer","entity_type": "individual"|"joint"|"llc"|"trust"|"sdira","extraction_status": "not_started"|"queued"|"extracted"|"failed"|"skipped","file_scan_result": "clean"|"infected"|"error","invitation_status": "pending_approval"|"sent"|"accepted"|"revoked","milestone_party": "investor"|"agent"|"company"|"crew"|"lender"|"title_company"|"property_manager","milestone_status": "pending"|"current"|"done"|"skipped","org_role": "admin"|"agent"|"crew"|"investor","photo_phase": "before"|"during"|"after","property_system": "roof"|"hvac"|"water_heater"|"electrical"|"plumbing"|"appliances"|"other","recovery_method": "recovery_code"|"admin_phone","request_reject_reason": "incomplete"|"wrong_document"|"illegible"|"expired"|"prohibited_content"|"other","request_status": "open"|"submitted"|"approved"|"rejected","scan_status": "pending"|"clean"|"infected"|"rejected","scope_status": "planned"|"in_progress"|"done"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -828,7 +997,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "assignment_role": ["agent", "crew"],"deal_stage": ["reserved", "financing_preapproved", "under_contract", "renovation", "leased", "appraisal", "clear_to_close", "closed", "managed"],"document_audience": ["internal", "investor", "lender", "crew"],"document_source": ["crew", "admin", "agent", "investor"],"document_type": ["purchase_contract", "estimated_closing_statement", "closing_statement", "appraisal", "inspection", "insurance", "lease", "entity_document", "proof_of_funds", "preapproval", "w9", "tax", "owner_statement", "other"],"entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"extraction_status": ["not_started", "queued", "extracted", "failed", "skipped"],"file_scan_result": ["clean", "infected", "error"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"milestone_party": ["investor", "agent", "company", "crew", "lender", "title_company", "property_manager"],"milestone_status": ["pending", "current", "done", "skipped"],"org_role": ["admin", "agent", "crew", "investor"],"recovery_method": ["recovery_code", "admin_phone"],"request_reject_reason": ["incomplete", "wrong_document", "illegible", "expired", "prohibited_content", "other"],"request_status": ["open", "submitted", "approved", "rejected"],"scan_status": ["pending", "clean", "infected", "rejected"]
+            "assignment_role": ["agent", "crew"],"deal_stage": ["reserved", "financing_preapproved", "under_contract", "renovation", "leased", "appraisal", "clear_to_close", "closed", "managed"],"document_audience": ["internal", "investor", "lender", "crew"],"document_source": ["crew", "admin", "agent", "investor"],"document_type": ["purchase_contract", "estimated_closing_statement", "closing_statement", "appraisal", "inspection", "insurance", "lease", "entity_document", "proof_of_funds", "preapproval", "w9", "tax", "owner_statement", "other"],"entity_role": ["owner", "co_owner", "viewer"],"entity_type": ["individual", "joint", "llc", "trust", "sdira"],"extraction_status": ["not_started", "queued", "extracted", "failed", "skipped"],"file_scan_result": ["clean", "infected", "error"],"invitation_status": ["pending_approval", "sent", "accepted", "revoked"],"milestone_party": ["investor", "agent", "company", "crew", "lender", "title_company", "property_manager"],"milestone_status": ["pending", "current", "done", "skipped"],"org_role": ["admin", "agent", "crew", "investor"],"photo_phase": ["before", "during", "after"],"property_system": ["roof", "hvac", "water_heater", "electrical", "plumbing", "appliances", "other"],"recovery_method": ["recovery_code", "admin_phone"],"request_reject_reason": ["incomplete", "wrong_document", "illegible", "expired", "prohibited_content", "other"],"request_status": ["open", "submitted", "approved", "rejected"],"scan_status": ["pending", "clean", "infected", "rejected"],"scope_status": ["planned", "in_progress", "done"]
           }
         }
 } as const

@@ -213,3 +213,59 @@ describe("safeNextPath", () => {
     expect(safeNextPath(input)).toBe(expected);
   });
 });
+
+describe("financials API (Phase 6 routes)", () => {
+  it("is closed to crew, whatever the path below it", () => {
+    for (const path of ["/api/financials", "/api/financials/deals/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11", "/api/financials/portfolio"]) {
+      expect(decide(path, aal2("crew"))).toEqual({ action: "deny", status: 403 });
+    }
+  });
+
+  it("is open to investors, agents and admins", () => {
+    for (const role of ["investor", "agent", "admin"] as const) {
+      expect(decide("/api/financials/portfolio", aal2(role, role === "investor" ? { disclosuresPending: false } : {}))).toEqual({ action: "next" });
+    }
+  });
+
+  it("does not catch look-alike paths", () => {
+    expect(decide("/api/financialsx", aal2("crew"))).toEqual({ action: "next" });
+  });
+});
+
+describe("photo API", () => {
+  const path = "/api/photos/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11";
+
+  it("is open to every signed-in role, crew included (RLS decides per photo)", () => {
+    for (const role of ["investor", "agent", "admin", "crew"] as const) {
+      expect(decide(path, aal2(role, role === "investor" ? { disclosuresPending: false } : {}))).toEqual({ action: "next" });
+    }
+  });
+
+  it("needs a two-factor session", () => {
+    expect(decide(path, anon)).toEqual({ action: "deny", status: 401 });
+    expect(decide(path, { kind: "aal1", hasFactor: true, expired: false })).toEqual({ action: "deny", status: 401 });
+  });
+
+  it("is held back until an investor accepts the disclosures", () => {
+    expect(decide(path, aal2("investor", { disclosuresPending: true }))).toEqual({ action: "deny", status: 403 });
+  });
+});
+
+describe("crew app", () => {
+  it("serves the capture flow to crew only", () => {
+    expect(decide("/crew/properties/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11", aal2("crew"))).toEqual({ action: "next" });
+    for (const role of ["investor", "agent", "admin"] as const) {
+      expect(decide("/crew/properties/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11", aal2(role, role === "investor" ? { disclosuresPending: false } : {}))).toEqual({ action: "not_found" });
+    }
+  });
+});
+
+describe("crew property pages", () => {
+  const path = "/crew/properties/0b5e2c1a-2f1d-4d6e-9a43-1c3f8f1e2a11";
+  it("404 once the property is not a live assignment (expired, ended, unknown)", () => {
+    expect(decide(path, aal2("crew", { crewPropertyVisible: false }))).toEqual({ action: "not_found" });
+  });
+  it("open while the assignment is live", () => {
+    expect(decide(path, aal2("crew", { crewPropertyVisible: true }))).toEqual({ action: "next" });
+  });
+});
